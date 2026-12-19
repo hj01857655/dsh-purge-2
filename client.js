@@ -8594,10 +8594,10 @@ body[data-ds-dark-theme] .dshp-rewind-item span{color:var(--dsw-alias-label-tert
 
 		// 侧栏入口（2026-12-20）：sidebar.panellist 行 + main keyed 面板
 		// 行组件由宿主侧栏包进行按钮，本组件只出图标+标签；选择驱动，不自定义 onClick。
+		// 只出图标：标签由侧栏系统按 label/id 渲染，组件再画一遍会重复（"dsh-purge dsh-purge"）
 		function PurgeSidebarRow() {
 			return h("div", { className: "dshp-sidebar-row" },
 				h("span", { className: "dshp-sidebar-icon", "aria-hidden": "true" }, "◈"),
-				h("span", null, "dsh-purge"),
 			);
 		}
 
@@ -8804,6 +8804,7 @@ body[data-ds-dark-theme] .dshp-rewind-item span{color:var(--dsw-alias-label-tert
 			ctx.slots.inject("sidebar.panellist", () => ctx.slots.register({
 				name: "sidebar.panellist",
 				id: "dsh-purge",
+				label: "dsh-purge",
 				order: 60,
 			}, PurgeSidebarRow));
 			ctx.slots.inject("main", () => ctx.slots.register({
