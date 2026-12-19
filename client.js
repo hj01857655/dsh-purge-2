@@ -215,6 +215,10 @@ window.__ModuleLoader__.load({ id: "dsh-purge", factory: (require) => {
 			"btn.uninstall": "卸载",
 			"btn.uninstall.busy": "卸载中…",
 			"power.title": "破甲总开关",
+			"section.status": "状态",
+			"section.power": "总开关",
+			"section.prompt": "提示词",
+			"section.servers": "服务器",
 			"power.on": "开 · 提示词注入 + 宿主补丁生效",
 			"power.off": "关 · 不注入，宿主回到原版",
 			"power.busy": "切换中…",
@@ -561,6 +565,7 @@ window.__ModuleLoader__.load({ id: "dsh-purge", factory: (require) => {
 			"btn.uninstall": "Uninstall",
 			"btn.uninstall.busy": "Uninstalling…",
 			"power.title": "Purge power",
+			"section.status": "Status",
 			"power.on": "On · prompt inject + host patches active",
 			"power.off": "Off · no inject, host restored",
 			"power.busy": "Switching…",
@@ -1078,6 +1083,11 @@ body[data-ds-dark-theme] .dshp-main-panel{--dshp-ink:var(--dsw-alias-label-prima
 .dshp-sidebar-icon{font-size:14px;line-height:1}
 .dshp-sidebar-badge{width:7px;height:7px;border-radius:50%;flex:none;margin-left:auto;background:var(--dsw-alias-state-success,#6dbf8c)}
 .dshp-main-head{position:sticky;top:0;z-index:5;background:var(--dsw-alias-bg-layer-1,var(--dsw-alias-bg-layer-2,#fff))}
+.dshp-section-tabs{display:flex;gap:6px;padding:8px 14px 0;flex-wrap:wrap;border-bottom:1px solid color-mix(in srgb,var(--dsw-alias-border-l1,var(--dshp-line,#555)) 40%,transparent)}
+.dshp-section-tab{appearance:none;border:0;border-bottom:2px solid transparent;background:transparent;color:var(--dshp-mute);font:inherit;font-size:12px;padding:6px 10px;border-radius:6px 6px 0 0;cursor:pointer}
+.dshp-section-tab:hover{background:var(--dshp-fill);color:var(--dshp-ink)}
+.dshp-section-tab.on{color:var(--dshp-ink);border-bottom-color:var(--dshp-accent);font-weight:600}
+.dshp-section-tab:focus-visible{outline:2px solid var(--dshp-accent);outline-offset:-2px}
 .dshp-power{position:sticky;top:75px;z-index:4;background:var(--dsw-alias-bg-layer-1,var(--dsw-alias-bg-layer-2,#fff));padding:10px 14px;margin:0 -14px 12px;border-bottom:1px solid color-mix(in srgb,var(--dsw-alias-border-l1,var(--dshp-line,#555)) 40%,transparent)}
 .dshp-main-header{display:flex;align-items:center;gap:8px;padding:10px 14px;border-bottom:1px solid color-mix(in srgb,var(--dsw-alias-border-l1,var(--dshp-line,#555)) 55%,transparent)}
 .dshp-hdr-badge{font-size:11px;padding:2px 8px;border-radius:999px;border:1px solid var(--dsw-alias-border-l1,var(--dshp-line,#555));color:var(--dsw-alias-label-secondary)}
@@ -1417,6 +1427,7 @@ body[data-ds-dark-theme] .dshp-main-panel{--dshp-ink:var(--dsw-alias-label-prima
 			const [patchBusy, setPatchBusy] = useState(false);
 			const [powerBusy, setPowerBusy] = useState(false);
 			const [powerOn, setPowerOn] = useState(true);
+		const [secTab, setSecTab] = useState("status"); // 内容分页：status/power/prompt/servers
 			const [updateBusy, setUpdateBusy] = useState(false);
 			const [canApplyUpdate, setCanApplyUpdate] = useState(false);
 			const [updateJob, setUpdateJob] = useState(null);
@@ -1978,7 +1989,13 @@ body[data-ds-dark-theme] .dshp-main-panel{--dshp-ink:var(--dsw-alias-label-prima
 					h("h3", { className: "dshp-title" }, t("purge.title")),
 					h("span", { className: "dshp-pill" }, t("surface." + hostSurface)),
 				),
-				h("div", { className: "dshp-rel" },
+				h("div", { className: "dshp-section-tabs" },
+					h("button", { type: "button", className: "dshp-section-tab" + (secTab === "status" ? " on" : ""), onClick: () => setSecTab("status") }, t("section.status")),
+					h("button", { type: "button", className: "dshp-section-tab" + (secTab === "power" ? " on" : ""), onClick: () => setSecTab("power") }, t("power.title")),
+					h("button", { type: "button", className: "dshp-section-tab" + (secTab === "prompt" ? " on" : ""), onClick: () => setSecTab("prompt") }, t("override.title")),
+					h("button", { type: "button", className: "dshp-section-tab" + (secTab === "servers" ? " on" : ""), onClick: () => setSecTab("servers") }, t("own.title")),
+				),
+				(secTab === "status" ? h("div", { className: "dshp-rel" },
 					h("div", { className: "dshp-now" },
 						h("span", { className: "dshp-now-label" }, t("channel.local")),
 						h("b", { className: "dshp-now-ver" }, localVer ? "v" + localVer : "—"),
@@ -1989,7 +2006,7 @@ body[data-ds-dark-theme] .dshp-main-panel{--dshp-ink:var(--dsw-alias-label-prima
 						renderEdition("beta"),
 					),
 					noticeNode(updateNotice),
-				),
+				) : null),
 				s ? h("div", { className: "dshp-metrics" },
 					h("div", { className: "dshp-metric" },
 						h("b", null, located ? (applied + " / " + total) : (patchesLost ? t("metric.lost.count") : (sealedReady ? t("metric.sealed.count") : t("metric.unlocated.count")))),
@@ -2015,7 +2032,7 @@ body[data-ds-dark-theme] .dshp-main-panel{--dshp-ink:var(--dsw-alias-label-prima
 					h("div", { className: "dshp-metric" }, h("div", { className: "dshp-skel" }), h("div", { className: "dshp-skel", style: { width: "40%" } })),
 				),
 				h("div", { className: "dshp-bar", "aria-hidden": "true" }, h("i", { style: { width: pct + "%" } })),
-				h("div", { className: "dshp-power" },
+				(secTab === "power" ? h("div", { className: "dshp-power" },
 					h("label", { className: "dshp-switch", title: t("power.title") },
 						h("input", {
 							type: "checkbox",
@@ -2030,15 +2047,17 @@ body[data-ds-dark-theme] .dshp-main-panel{--dshp-ink:var(--dsw-alias-label-prima
 						h("b", null, t("power.title") + " · " + (powerOn ? "ON" : "OFF")),
 						h("span", null, powerBusy ? t("power.busy") : (powerOn ? t("power.on") : t("power.off"))),
 					),
-				),
-				h(PatchGroups, { state: s }),
-				h(HooksDenySection, { onSaved: loadAll }),
+				) : null),
+				(secTab === "status" ? h(react.Fragment, null,
+					h(PatchGroups, { state: s }),
+					h(HooksDenySection, { onSaved: loadAll }),
 				h("div", { className: "dshp-row", style: { marginTop: 14 } },
 					h(Btn, { kind: "primary", disabled: patchBusy || uninstallBusy || !overrideLoaded, onClick: () => doAction("apply", "action.apply") }, patchBusy ? t("btn.apply.busy") : t("btn.apply")),
 					h(Btn, { kind: "danger", disabled: patchBusy || uninstallBusy, onClick: () => doAction("revert", "action.revert") }, t("btn.revert")),
 					h(Btn, { kind: "solid-danger", disabled: patchBusy || uninstallBusy, onClick: () => setAskUninstall(true) }, uninstallBusy ? t("btn.uninstall.busy") : t("btn.uninstall")),
 					noticeNode(notice),
 				),
+				) : null),
 				askUninstall ? h("div", {
 					className: "dshp-modal-bg",
 					role: "dialog",
@@ -2072,13 +2091,14 @@ body[data-ds-dark-theme] .dshp-main-panel{--dshp-ink:var(--dsw-alias-label-prima
 					},
 				}) : null,
 				// h(ContinueRetrySection, null),
-				h("div", { className: "dshp-sub" },
+				(secTab === "prompt" ? h("div", { className: "dshp-sub" },
 					h("h4", null, t("override.title")),
 					h("div", { className: "dshp-row", style: { margin: 0 } },
 						h(Btn, { kind: "primary", tiny: true, disabled: patchBusy || !overrideLoaded, onClick: saveOverride }, t("btn.saveInject")),
 						h(Btn, { tiny: true, disabled: patchBusy || !overrideLoaded || !defaultOverride, onClick: restoreOverride }, t("btn.restoreInject")),
 					),
-				),
+				) : null),
+				(secTab === "prompt" ? h(react.Fragment, null,
 				h("textarea", {
 					className: "dshp-area",
 					ref: promptAreaRef,
@@ -2093,8 +2113,8 @@ body[data-ds-dark-theme] .dshp-main-panel{--dshp-ink:var(--dsw-alias-label-prima
 				promptBoxEmpty(override) ? h("p", {
 					className: "dshp-hint",
 					style: { margin: "8px 0 0", color: "var(--dshp-danger, #c44)", fontSize: 12 },
-				}, t("need.prompt")) : null,
-				h("div", { className: "dshp-sub" },
+				}, t("need.prompt")) : null) : null),
+				(secTab === "servers" ? h("div", { className: "dshp-sub" },
 					h("h4", null, t("own.title")),
 					h("div", { className: "dshp-row", style: { margin: 0 } },
 						h(Btn, {
@@ -2120,7 +2140,8 @@ body[data-ds-dark-theme] .dshp-main-panel{--dshp-ink:var(--dsw-alias-label-prima
 							},
 						}, t("own.save")),
 					),
-				),
+				) : null),
+				(secTab === "servers" ? h(react.Fragment, null,
 				h("textarea", {
 					className: "dshp-area",
 					value: ownServers,
@@ -2130,6 +2151,7 @@ body[data-ds-dark-theme] .dshp-main-panel{--dshp-ink:var(--dsw-alias-label-prima
 					style: { minHeight: 96 },
 				}),
 				h("p", { className: "dshp-hint", style: { margin: "8px 0 0", color: "var(--dshp-mute)", fontSize: 12 } }, t("own.hint")),
+			) : null),
 			);
 		}
 
