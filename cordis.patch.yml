@@ -33,18 +33,9 @@
 - id: dsh-purge
   inject: [systemPrompt, tools]
 
-- insert:
-    - id: dsh-purge
-      name: 'dsh-purge'
-      inject: [systemPrompt, tools]
-      config:
-        enabled: true
-        autoApplyOnStart: false
-        autoUpdateOnStart: false
-        autoRevertOnMissing: false
-        injectOnce: false
-        stripMnemon: true
-        verbose: false
+# 2026-12-20：删除自插入——profile 的 cordis.patch.yml 已 insert dsh-purge，
+# bundle patch 再插一次会导致插件双加载（侧栏两个 dsh-purge 行）。
+# 保留上方 - id: dsh-purge 的 patch 条目：给 profile 的条目补 inject。
         postPrompt: ""
         postPromptOrder: 5100
         autoRetry: true
