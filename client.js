@@ -348,7 +348,7 @@ window.__ModuleLoader__.load({ id: "dsh-purge", factory: (require) => {
 			"surface.gui": "GUI",
 			"surface.tui": "TUI",
 			"restart.incomplete": "提示词已写入。{detail}",
-			"restart.incomplete.patches": "还有 {failed} 项代码补丁没对上当前版本（#{ids}），不影响这段提示词",
+			"restart.incomplete.patches": "还有 {failed} 项补丁没对上当前版本（#{ids}，层见状态面板），不影响这段提示词",
 			"restart.incomplete.flash": "CMD 无感未钉入（{entry}）",
 			"restart.later": "以后",
 			"group.prompt": "提示词",
