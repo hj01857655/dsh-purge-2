@@ -2007,6 +2007,7 @@ body[data-ds-dark-theme] .dshp-main-panel{--dshp-ink:var(--dsw-alias-label-prima
 					),
 					noticeNode(updateNotice),
 				) : null),
+				(secTab === "status" ? h(react.Fragment, null,
 				s ? h("div", { className: "dshp-metrics" },
 					h("div", { className: "dshp-metric" },
 						h("b", null, located ? (applied + " / " + total) : (patchesLost ? t("metric.lost.count") : (sealedReady ? t("metric.sealed.count") : t("metric.unlocated.count")))),
@@ -2032,6 +2033,7 @@ body[data-ds-dark-theme] .dshp-main-panel{--dshp-ink:var(--dsw-alias-label-prima
 					h("div", { className: "dshp-metric" }, h("div", { className: "dshp-skel" }), h("div", { className: "dshp-skel", style: { width: "40%" } })),
 				),
 				h("div", { className: "dshp-bar", "aria-hidden": "true" }, h("i", { style: { width: pct + "%" } })),
+				) : null),
 				(secTab === "power" ? h("div", { className: "dshp-power" },
 					h("label", { className: "dshp-switch", title: t("power.title") },
 						h("input", {
