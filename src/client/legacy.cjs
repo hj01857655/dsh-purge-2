@@ -1413,7 +1413,7 @@ body[data-ds-dark-theme] .dshp-main-panel{--dshp-ink:var(--dsw-alias-label-prima
 			return node;
 		}
 
-		function PurgifySection() {
+		function PurgifySection({ tab: secTab = "status" }) {
 			const t = useT();
 			const tRef = useRef(t);
 			tRef.current = t;
@@ -1426,7 +1426,6 @@ body[data-ds-dark-theme] .dshp-main-panel{--dshp-ink:var(--dsw-alias-label-prima
 			const [patchBusy, setPatchBusy] = useState(false);
 			const [powerBusy, setPowerBusy] = useState(false);
 			const [powerOn, setPowerOn] = useState(true);
-		const [secTab, setSecTab] = useState("status"); // 内容分页：status/power/prompt/servers
 			const [updateBusy, setUpdateBusy] = useState(false);
 			const [canApplyUpdate, setCanApplyUpdate] = useState(false);
 			const [updateJob, setUpdateJob] = useState(null);
@@ -1988,16 +1987,7 @@ body[data-ds-dark-theme] .dshp-main-panel{--dshp-ink:var(--dsw-alias-label-prima
 					h("h3", { className: "dshp-title" }, t("purge.title")),
 					h("span", { className: "dshp-pill" }, t("surface." + hostSurface)),
 				),
-				h(SectionTabs, {
-					tabs: [
-						{ key: "status", label: t("section.status") },
-						{ key: "power", label: t("power.title") },
-						{ key: "prompt", label: t("override.title") },
-						{ key: "servers", label: t("own.title") },
-					],
-					active: secTab,
-					onChange: setSecTab,
-				}),
+
 				(secTab === "status" ? h("div", { className: "dshp-rel" },
 					h("div", { className: "dshp-now" },
 						h("span", { className: "dshp-now-label" }, t("channel.local")),
@@ -2910,6 +2900,8 @@ body[data-ds-dark-theme] .dshp-main-panel{--dshp-ink:var(--dsw-alias-label-prima
 		function SettingsRoot(props) {
 			const t = typeof props.t === "function" ? props.t : ((key) => key);
 			const [theme, setTheme] = useState(readTheme);
+			// 面板分页：status/power/prompt/servers/rules/skills，覆盖全部六个区块
+			const [secTab, setSecTab] = useState("status");
 			useEffect(() => {
 				let cancelled = false;
 				let timer = 0;
@@ -2942,9 +2934,21 @@ body[data-ds-dark-theme] .dshp-main-panel{--dshp-ink:var(--dsw-alias-label-prima
 			translate = t;
 			return h("div", { className: "dshp-root", "data-theme": theme },
 				h("style", null, PURGE_CSS),
-				h(PurgifySection, null),
-				h(RulesSection, null),
-				h(SkillsSection, null),
+				h(SectionTabs, {
+					tabs: [
+						{ key: "status", label: t("section.status") },
+						{ key: "power", label: t("power.title") },
+						{ key: "prompt", label: t("override.title") },
+						{ key: "servers", label: t("own.title") },
+						{ key: "rules", label: t("rules.title") },
+						{ key: "skills", label: t("skills.title") },
+					],
+					active: secTab,
+					onChange: setSecTab,
+				}),
+				secTab === "rules" ? h(RulesSection, null)
+					: secTab === "skills" ? h(SkillsSection, null)
+					: h(PurgifySection, { tab: secTab }),
 			);
 		}
 
