@@ -8648,26 +8648,31 @@ body[data-ds-dark-theme] .dshp-rewind-item span{color:var(--dsw-alias-label-tert
 			const st = useDock();
 			const ps = usePurgeStatus();
 			useEffect(() => {
-				// 铺满：CSS 百分比链不可靠（宿主包装层不定高），JS 实测——向上找第一个有实际高度的祖先强设
+				// 铺满：CSS 百分比链不可靠（宿主包装层不定高），JS 实测——向上找第一个有实际高度的祖先强设。
+				// 挂载时布局可能未就绪（祖先 clientHeight 全 0）→ 300ms 轮询重试，成功即停，5s 兜底。
 				const root = document.querySelector(".dshp-main-panel");
 				if (!root) return;
-				let el = root.parentElement;
-				const chain = [];
-				let hops = 0;
-				while (el && hops < 8) {
-					chain.push((el.tagName || "?") + "." + (el.className && el.className.toString ? el.className.toString().split(/\s+/).slice(0, 3).join(".") : ""));
-					if (el.clientHeight > 0) break;
-					el = el.parentElement;
-					hops++;
-				}
-				try { console.warn("[dsh-purge] main 插槽父链: " + chain.join(" > ") + (el && el.clientHeight > 0 ? "（取高 " + el.clientHeight + "px）" : "")); } catch { /* ignore */ }
-				if (el && el.clientHeight > 0) {
-					root.style.height = el.clientHeight + "px";
-					const set = () => { if (el.clientHeight > 0) root.style.height = el.clientHeight + "px"; };
-					const ro = new ResizeObserver(set);
-					ro.observe(el);
-					return () => ro.disconnect();
-				}
+				const tryFill = () => {
+					let el = root.parentElement;
+					let hops = 0;
+					while (el && hops < 8) {
+						if (el.clientHeight > 0) {
+							root.style.height = el.clientHeight + "px";
+							const set = () => { if (el.clientHeight > 0) root.style.height = el.clientHeight + "px"; };
+							const ro = new ResizeObserver(set);
+							ro.observe(el);
+							try { console.warn("[dsh-purge] main 插槽铺满: 取高 " + el.clientHeight + "px"); } catch { /* ignore */ }
+							return true;
+						}
+						el = el.parentElement;
+						hops++;
+					}
+					return false;
+				};
+				if (tryFill()) return undefined;
+				const iv = setInterval(() => { if (tryFill()) clearInterval(iv); }, 300);
+				const t = setTimeout(() => clearInterval(iv), 5000);
+				return () => { clearInterval(iv); clearTimeout(t); };
 			}, []);
 			// drill CSS 原本由 PurgeDock 注入，dock 删除后迁到这里（选择器是 .dshp-dock-body .rt-*，故面板包同 class）
 			useEffect(() => {
