@@ -8,6 +8,53 @@ window.__ModuleLoader__.load({ id: "dsh-purge", factory: (require) => {
 		const { useState, useEffect, useCallback, useRef, Component } = react;
 
 		const name = "dsh-purge";
+/* __DSH_PURGE_UI_BEGIN__ */
+		// 由 scripts/build-src-client.mjs 从 src/client/ 生成，勿手改。
+		const __dshPurgeUI = (() => {
+			var module = { exports: {} };
+			var exports = module.exports;
+			var __defProp = Object.defineProperty;
+			var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
+			var __getOwnPropNames = Object.getOwnPropertyNames;
+			var __hasOwnProp = Object.prototype.hasOwnProperty;
+			var __export = (target, all) => {
+			  for (var name in all)
+			    __defProp(target, name, { get: all[name], enumerable: true });
+			};
+			var __copyProps = (to, from, except, desc) => {
+			  if (from && typeof from === "object" || typeof from === "function") {
+			    for (let key of __getOwnPropNames(from))
+			      if (!__hasOwnProp.call(to, key) && key !== except)
+			        __defProp(to, key, { get: () => from[key], enumerable: !(desc = __getOwnPropDesc(from, key)) || desc.enumerable });
+			  }
+			  return to;
+			};
+			var __toCommonJS = (mod) => __copyProps(__defProp({}, "__esModule", { value: true }), mod);
+
+			// src/client/index.ts
+			var index_exports = {};
+			__export(index_exports, {
+			  SectionTabs: () => SectionTabs
+			});
+			module.exports = __toCommonJS(index_exports);
+
+			// src/client/SectionTabs.tsx
+			var import_jsx_runtime = require("react/jsx-runtime");
+			function SectionTabs({ tabs, active, onChange }) {
+			  return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: "dshp-section-tabs", children: tabs.map((tab) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
+			    "button",
+			    {
+			      type: "button",
+			      className: "dshp-section-tab" + (active === tab.key ? " on" : ""),
+			      onClick: () => onChange(tab.key),
+			      children: tab.label
+			    },
+			    tab.key
+			  )) });
+			}
+			return module.exports;
+		})();
+/* __DSH_PURGE_UI_END__ */
 		const inject = ["slots", "locale"];
 		const NS = "settings.dsh-purge";
 		let translate = (key) => key;
@@ -1989,12 +2036,17 @@ body[data-ds-dark-theme] .dshp-main-panel{--dshp-ink:var(--dsw-alias-label-prima
 					h("h3", { className: "dshp-title" }, t("purge.title")),
 					h("span", { className: "dshp-pill" }, t("surface." + hostSurface)),
 				),
-				h("div", { className: "dshp-section-tabs" },
-					h("button", { type: "button", className: "dshp-section-tab" + (secTab === "status" ? " on" : ""), onClick: () => setSecTab("status") }, t("section.status")),
-					h("button", { type: "button", className: "dshp-section-tab" + (secTab === "power" ? " on" : ""), onClick: () => setSecTab("power") }, t("power.title")),
-					h("button", { type: "button", className: "dshp-section-tab" + (secTab === "prompt" ? " on" : ""), onClick: () => setSecTab("prompt") }, t("override.title")),
-					h("button", { type: "button", className: "dshp-section-tab" + (secTab === "servers" ? " on" : ""), onClick: () => setSecTab("servers") }, t("own.title")),
-				),
+				// 分页条由 src/client/SectionTabs.tsx 构建注入（build-src-client.mjs）
+				h(__dshPurgeUI.SectionTabs, {
+					tabs: [
+						{ key: "status", label: t("section.status") },
+						{ key: "power", label: t("power.title") },
+						{ key: "prompt", label: t("override.title") },
+						{ key: "servers", label: t("own.title") },
+					],
+					active: secTab,
+					onChange: setSecTab,
+				}),
 				(secTab === "status" ? h("div", { className: "dshp-rel" },
 					h("div", { className: "dshp-now" },
 						h("span", { className: "dshp-now-label" }, t("channel.local")),
