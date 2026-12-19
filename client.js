@@ -1066,7 +1066,7 @@ body:not([data-ds-dark-theme]) .dshp-auth-ops button.primary{background:var(--ds
 .dshp-dock[data-theme="white"] .dshp-dock-body .rt-err{color:#9a3434!important}
 .dshp-dock[data-theme="dusk"] .dshp-dock-body .rt-err{color:#f0b4b4!important}
 .dshp-dock-body .rt-rep-http,.dshp-dock-body pre{background:color-mix(in srgb,var(--dsw-alias-bg-layer-1,#fff) 84%,transparent)!important;color:var(--dshp-ink)!important;border:1px solid color-mix(in srgb,var(--dsw-alias-border-l1,#888) 60%,transparent)!important}
-.dshp-main-panel{height:100%;display:flex;flex-direction:column;min-height:0}
+.dshp-main-panel{width:100%;height:100%;flex:1 1 auto;min-height:0;min-width:0;display:flex;flex-direction:column}
 .dshp-main-tabs{display:flex;gap:4px;padding:8px 12px 0;border-bottom:1px solid color-mix(in srgb,var(--dsw-alias-border-l1,var(--dshp-line,#555)) 55%,transparent)}
 .dshp-main-tab{appearance:none;border:0;background:transparent;color:var(--dshp-mute);font:12px/1 inherit;padding:8px 12px;cursor:pointer;border-bottom:2px solid transparent}
 .dshp-main-tab.on{color:var(--dshp-ink);border-bottom-color:var(--dsw-alias-brand-primary,#6dbf8c)}
@@ -8646,6 +8646,18 @@ body[data-ds-dark-theme] .dshp-rewind-item span{color:var(--dsw-alias-label-tert
 			const t = useT();
 			const st = useDock();
 			const ps = usePurgeStatus();
+			useEffect(() => {
+				// 铺满诊断：打印宿主 main 插槽的父链类名，定位高度断在哪层
+				const root = document.query(".dshp-main-panel");
+				if (!root) return;
+				let el = root.parentElement;
+				const chain = [];
+				for (let i = 0; i < 6 && el; i++) {
+					chain.push((el.tagName || "?") + "." + (el.className && el.className.toString ? el.className.toString().split(/\s+/).slice(0, 3).join(".") : ""));
+					el = el.parentElement;
+				}
+				try { console.warn("[dsh-purge] main 插槽父链: " + chain.join(" > ")); } catch { /* ignore */ }
+			}, []);
 			// drill CSS 原本由 PurgeDock 注入，dock 删除后迁到这里（选择器是 .dshp-dock-body .rt-*，故面板包同 class）
 			useEffect(() => {
 				if (!__dshPurgeDrill || !__dshPurgeDrill.CSS) return undefined;
