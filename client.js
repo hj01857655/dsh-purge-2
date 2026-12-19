@@ -1073,6 +1073,10 @@ body:not([data-ds-dark-theme]) .dshp-auth-ops button.primary{background:var(--ds
 .dshp-main-body{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column}
 .dshp-sidebar-row{display:flex;align-items:center;gap:8px;width:100%;height:32px}
 .dshp-sidebar-icon{font-size:14px;line-height:1}
+.dshp-sidebar-badge{width:7px;height:7px;border-radius:50%;flex:none;margin-left:auto;background:var(--dsw-alias-state-success,#6dbf8c)}
+.dshp-main-header{display:flex;align-items:center;gap:8px;padding:10px 14px;border-bottom:1px solid color-mix(in srgb,var(--dsw-alias-border-l1,var(--dshp-line,#555)) 55%,transparent)}
+.dshp-hdr-badge{font-size:11px;padding:2px 8px;border-radius:999px;border:1px solid var(--dsw-alias-border-l1,var(--dshp-line,#555));color:var(--dsw-alias-label-secondary)}
+.dshp-hdr-badge.on{color:var(--dsw-alias-state-success,#6dbf8c);border-color:color-mix(in srgb,var(--dsw-alias-state-success,#6dbf8c) 45%,transparent)}
 `;
 
 		function formatSize(bytes) {
@@ -1579,6 +1583,7 @@ body:not([data-ds-dark-theme]) .dshp-auth-ops button.primary{background:var(--ds
 					.then((d) => {
 						if (d && d.ok) {
 							setState(d);
+							publishPurgeStatus(d);
 							if (d.power) setPowerOn(d.power.enabled !== false);
 							if (d.channel) setChannel(d.channel);
 							if (d.update && d.update.ok && !d.update.error) setUpdateInfo(d.update);
@@ -8594,10 +8599,44 @@ body[data-ds-dark-theme] .dshp-rewind-item span{color:var(--dsw-alias-label-tert
 
 		// 侧栏入口（2026-12-20）：sidebar.panellist 行 + main keyed 面板
 		// 行组件由宿主侧栏包进行按钮，本组件只出图标+标签；选择驱动，不自定义 onClick。
+		// 共享状态（2026-12-20 UI 优化）：侧栏徽标 + 面板头部用。SettingsRoot 拉状态后 publish，这里订阅 + 5s 轮询兜底。
+		let purgeStatusCache = { enabled: null, applied: 0, total: 0 };
+		const purgeStatusListeners = new Set();
+		function publishPurgeStatus(d) {
+			if (!d || !d.ok) return;
+			purgeStatusCache = {
+				enabled: d.power ? d.power.enabled !== false : null,
+				applied: d.patches_applied || 0,
+				total: d.patches_total || 0,
+			};
+			purgeStatusListeners.forEach((fn) => { try { fn(purgeStatusCache); } catch { /* ignore */ } });
+		}
+		function usePurgeStatus() {
+			const [st, setSt] = useState(purgeStatusCache);
+			useEffect(() => {
+				const fn = (next) => setSt(next);
+				purgeStatusListeners.add(fn);
+				let dead = false;
+				const pull = () => {
+					if (dead) return;
+					fetch("/dsh-purge/status", { cache: "no-store", credentials: "same-origin" })
+						.then((r) => r.json())
+						.then((d) => { if (!dead && d && d.ok) publishPurgeStatus(d); })
+						.catch(() => {});
+				};
+				pull();
+				const iv = setInterval(pull, 5000);
+				return () => { dead = true; purgeStatusListeners.delete(fn); clearInterval(iv); };
+			}, []);
+			return st;
+		}
+
 		// 只出图标：标签由侧栏系统按 label/id 渲染，组件再画一遍会重复（"dsh-purge dsh-purge"）
 		function PurgeSidebarRow() {
+			const st = usePurgeStatus();
 			return h("div", { className: "dshp-sidebar-row" },
 				h("span", { className: "dshp-sidebar-icon", "aria-hidden": "true" }, "◈"),
+				st.enabled ? h("span", { className: "dshp-sidebar-badge", title: st.applied + "/" + st.total + " applied" }) : null,
 			);
 		}
 
@@ -8605,6 +8644,7 @@ body[data-ds-dark-theme] .dshp-rewind-item span{color:var(--dsw-alias-label-tert
 		function PurgeMainPanel() {
 			const t = useT();
 			const st = useDock();
+			const ps = usePurgeStatus();
 			const body = st.tab === "clean"
 				? h(SettingsRoot, { t })
 				: (readDrillAuth() && __dshPurgeDrill && __dshPurgeDrill.Panel
@@ -8616,11 +8656,19 @@ body[data-ds-dark-theme] .dshp-rewind-item span{color:var(--dsw-alias-label-tert
 				const rd = require("react-dom");
 				if (rd && typeof rd.createPortal === "function" && typeof document !== "undefined" && document.body) authPortal = rd.createPortal(authNode, document.body);
 			} catch { /* host 可能没暴露 react-dom */ }
+			const badge = ps.enabled === true
+				? h("span", { className: "dshp-hdr-badge on", title: ps.applied + "/" + ps.total + " applied" }, ps.applied + "/" + ps.total)
+				: h("span", { className: "dshp-hdr-badge off" }, t("dock.off"));
 			return h(react.Fragment, null,
 				h("div", { className: "dshp-main-panel" },
+					h("div", { className: "dshp-main-header" },
+						h("b", null, "dsh-purge"),
+						h("span", { style: { flex: 1 } }),
+						badge,
+					),
 					h("div", { className: "dshp-main-tabs" },
-						h("button", { type: "button", className: "dshp-main-tab" + (st.tab === "clean" ? " on" : ""), onClick: () => setDock({ tab: "clean", authOpen: false, pending: "tab" }) }, t("dock.clean")),
-						h("button", { type: "button", className: "dshp-main-tab" + (st.tab === "drill" ? " on" : ""), onClick: () => requestDrill("tab") }, t("dock.drill")),
+						h("button", { type: "button", className: "dshp-main-tab" + (st.tab === "clean" ? " on" : ""), onClick: () => setDock({ tab: "clean", authOpen: false, pending: "tab" }) }, h("span", { "aria-hidden": "true" }, "🧹"), " " + t("dock.clean")),
+						h("button", { type: "button", className: "dshp-main-tab" + (st.tab === "drill" ? " on" : ""), onClick: () => requestDrill("tab") }, h("span", { "aria-hidden": "true" }, "🎯"), " " + t("dock.drill")),
 					),
 					h("div", { className: "dshp-main-body" }, body),
 				),
