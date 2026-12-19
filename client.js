@@ -8677,6 +8677,15 @@ body[data-ds-dark-theme] .dshp-rewind-item span{color:var(--dsw-alias-label-tert
 				const t = setTimeout(() => clearInterval(iv), 5000);
 				return () => { clearInterval(iv); clearTimeout(t); };
 			}, []);
+			// PURGE_CSS 注入：PurgeDock 删除时遗留的缺口——弹窗遮罩/面板布局/tab 样式全靠它，必须迁到活组件上
+			useEffect(() => {
+				if (document.querySelector('style[data-dsh-purge-ui="1"]')) return undefined;
+				const styleTag = document.createElement("style");
+				styleTag.setAttribute("data-dsh-purge-ui", "1");
+				styleTag.textContent = PURGE_CSS;
+				document.head.append(styleTag);
+				return () => { styleTag.remove(); };
+			}, []);
 			// drill CSS 原本由 PurgeDock 注入，dock 删除后迁到这里（选择器是 .dshp-dock-body .rt-*，故面板包同 class）
 			useEffect(() => {
 				if (!__dshPurgeDrill || !__dshPurgeDrill.CSS) return undefined;
