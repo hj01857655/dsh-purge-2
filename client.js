@@ -8651,11 +8651,13 @@ body[data-ds-dark-theme] .dshp-rewind-item span{color:var(--dsw-alias-label-tert
 				// 铺满：CSS 百分比链不可靠（宿主包装层不定高），JS 实测——向上找第一个有实际高度的祖先强设。
 				// 挂载时布局可能未就绪（祖先 clientHeight 全 0）→ 300ms 轮询重试，成功即停，5s 兜底。
 				const root = document.querySelector(".dshp-main-panel");
-				if (!root) return;
+				if (!root) { try { console.warn("[dsh-purge] main 插槽铺满失败：.dshp-main-panel 未找到——面板没挂载"); } catch { /* ignore */ } return; }
 				const tryFill = () => {
 					let el = root.parentElement;
 					let hops = 0;
+					const chain = [];
 					while (el && hops < 8) {
+						chain.push((el.tagName || "?") + "." + (el.className && el.className.toString ? el.className.toString().split(/\s+/).slice(0, 3).join(".") : ""));
 						if (el.clientHeight > 0) {
 							root.style.height = el.clientHeight + "px";
 							const set = () => { if (el.clientHeight > 0) root.style.height = el.clientHeight + "px"; };
@@ -8669,6 +8671,7 @@ body[data-ds-dark-theme] .dshp-rewind-item span{color:var(--dsw-alias-label-tert
 					}
 					return false;
 				};
+				try { console.warn("[dsh-purge] main 插槽铺满失败：父链 " + chain.join(" > ") + "（全 0 高）"); } catch { /* ignore */ }
 				if (tryFill()) return undefined;
 				const iv = setInterval(() => { if (tryFill()) clearInterval(iv); }, 300);
 				const t = setTimeout(() => clearInterval(iv), 5000);
