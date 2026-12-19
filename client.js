@@ -8648,7 +8648,7 @@ body[data-ds-dark-theme] .dshp-rewind-item span{color:var(--dsw-alias-label-tert
 			const ps = usePurgeStatus();
 			useEffect(() => {
 				// 铺满诊断：打印宿主 main 插槽的父链类名，定位高度断在哪层
-				const root = document.query(".dshp-main-panel");
+				const root = document.querySelector(".dshp-main-panel");
 				if (!root) return;
 				let el = root.parentElement;
 				const chain = [];
