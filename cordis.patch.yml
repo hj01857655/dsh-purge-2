@@ -33,18 +33,10 @@
 - id: dsh-purge
   inject: [systemPrompt, tools]
 
-# 2026-12-20：删除自插入——profile 的 cordis.patch.yml 已 insert dsh-purge，
-# bundle patch 再插一次会导致插件双加载（侧栏两个 dsh-purge 行）。
+# 2026-12-20：删除自插入的 dsh-purge 条目——profile 的 cordis.patch.yml 已 insert
+# dsh-purge，bundle patch 再插一次会导致插件双加载（侧栏两个 dsh-purge 行）。
 # 保留上方 - id: dsh-purge 的 patch 条目：给 profile 的条目补 inject。
-        postPrompt: ""
-        postPromptOrder: 5100
-        autoRetry: true
-        retryMax: 3
-        autoContinue: false
-        continueMax: 3
-        continueText: "继续"
-        capabilityProtocol: true
-        hooksDenyBypass: true
+- insert:
 
     # 演练台：预设 + 技能落地（本插件 lib/redteam）
     - id: dsh-purge-redteam
