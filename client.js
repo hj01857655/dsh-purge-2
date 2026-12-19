@@ -8645,10 +8645,20 @@ body[data-ds-dark-theme] .dshp-rewind-item span{color:var(--dsw-alias-label-tert
 			const t = useT();
 			const st = useDock();
 			const ps = usePurgeStatus();
+			// drill CSS 原本由 PurgeDock 注入，dock 删除后迁到这里（选择器是 .dshp-dock-body .rt-*，故面板包同 class）
+			useEffect(() => {
+				if (!__dshPurgeDrill || !__dshPurgeDrill.CSS) return undefined;
+				if (document.querySelector('style[data-dsh-purge-drill="1"]')) return undefined;
+				const styleTag = document.createElement("style");
+				styleTag.setAttribute("data-dsh-purge-drill", "1");
+				styleTag.textContent = __dshPurgeDrill.CSS;
+				document.head.append(styleTag);
+				return () => { styleTag.remove(); };
+			}, []);
 			const body = st.tab === "clean"
 				? h(SettingsRoot, { t })
 				: (readDrillAuth() && __dshPurgeDrill && __dshPurgeDrill.Panel
-					? h(__dshPurgeDrill.Panel, { embedded: true })
+					? h("div", { className: "dshp-dock-body" }, h(__dshPurgeDrill.Panel, { embedded: true }))
 					: h("div", { style: { padding: 16, color: "var(--dsw-alias-label-secondary)" } }, t("dock.unauthorized")));
 			const authNode = st.authOpen ? h(AuthGate, { pending: st.pending }) : null;
 			let authPortal = null;
