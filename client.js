@@ -1077,6 +1077,7 @@ body[data-ds-dark-theme] .dshp-main-panel{--dshp-ink:var(--dsw-alias-label-prima
 .dshp-sidebar-row{display:flex;align-items:center;gap:8px;width:100%;height:32px}
 .dshp-sidebar-icon{font-size:14px;line-height:1}
 .dshp-sidebar-badge{width:7px;height:7px;border-radius:50%;flex:none;margin-left:auto;background:var(--dsw-alias-state-success,#6dbf8c)}
+.dshp-main-head{position:sticky;top:0;z-index:5;background:var(--dsw-alias-bg-layer-1,var(--dsw-alias-bg-layer-2,#fff))}
 .dshp-main-header{display:flex;align-items:center;gap:8px;padding:10px 14px;border-bottom:1px solid color-mix(in srgb,var(--dsw-alias-border-l1,var(--dshp-line,#555)) 55%,transparent)}
 .dshp-hdr-badge{font-size:11px;padding:2px 8px;border-radius:999px;border:1px solid var(--dsw-alias-border-l1,var(--dshp-line,#555));color:var(--dsw-alias-label-secondary)}
 .dshp-hdr-badge.on{color:var(--dsw-alias-state-success,#6dbf8c);border-color:color-mix(in srgb,var(--dsw-alias-state-success,#6dbf8c) 45%,transparent)}
@@ -8713,6 +8714,7 @@ body[data-ds-dark-theme] .dshp-rewind-item span{color:var(--dsw-alias-label-tert
 				: h("span", { className: "dshp-hdr-badge off" }, t("dock.off"));
 			return h(react.Fragment, null,
 				h("div", { className: "dshp-main-panel" },
+					h("div", { className: "dshp-main-head" },
 					h("div", { className: "dshp-main-header" },
 						h("b", null, "dsh-purge"),
 						h("span", { style: { flex: 1 } }),
@@ -8721,6 +8723,7 @@ body[data-ds-dark-theme] .dshp-rewind-item span{color:var(--dsw-alias-label-tert
 					h("div", { className: "dshp-main-tabs" },
 						h("button", { type: "button", className: "dshp-main-tab" + (st.tab === "clean" ? " on" : ""), onClick: () => setDock({ tab: "clean", authOpen: false, pending: "tab" }) }, h("span", { "aria-hidden": "true" }, "🧹"), " " + t("dock.clean")),
 						h("button", { type: "button", className: "dshp-main-tab" + (st.tab === "drill" ? " on" : ""), onClick: () => requestDrill("tab") }, h("span", { "aria-hidden": "true" }, "🎯"), " " + t("dock.drill")),
+					),
 					),
 					h("div", { className: "dshp-main-body" }, body),
 				),
