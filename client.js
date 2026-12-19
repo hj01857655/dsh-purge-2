@@ -1071,6 +1071,7 @@ body:not([data-ds-dark-theme]) .dshp-auth-ops button.primary{background:var(--ds
 .dshp-main-tab{appearance:none;border:0;background:transparent;color:var(--dshp-mute);font:12px/1 inherit;padding:8px 12px;cursor:pointer;border-bottom:2px solid transparent}
 .dshp-main-tab.on{color:var(--dshp-ink);border-bottom-color:var(--dsw-alias-brand-primary,#6dbf8c)}
 .dshp-main-body{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column}
+.dshp-main-body .dshp-dock-body{border-radius:0}
 .dshp-sidebar-row{display:flex;align-items:center;gap:8px;width:100%;height:32px}
 .dshp-sidebar-icon{font-size:14px;line-height:1}
 .dshp-sidebar-badge{width:7px;height:7px;border-radius:50%;flex:none;margin-left:auto;background:var(--dsw-alias-state-success,#6dbf8c)}
