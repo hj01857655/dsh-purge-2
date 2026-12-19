@@ -8647,16 +8647,26 @@ body[data-ds-dark-theme] .dshp-rewind-item span{color:var(--dsw-alias-label-tert
 			const st = useDock();
 			const ps = usePurgeStatus();
 			useEffect(() => {
-				// 铺满诊断：打印宿主 main 插槽的父链类名，定位高度断在哪层
+				// 铺满：CSS 百分比链不可靠（宿主包装层不定高），JS 实测——向上找第一个有实际高度的祖先强设
 				const root = document.querySelector(".dshp-main-panel");
 				if (!root) return;
 				let el = root.parentElement;
 				const chain = [];
-				for (let i = 0; i < 6 && el; i++) {
+				let hops = 0;
+				while (el && hops < 8) {
 					chain.push((el.tagName || "?") + "." + (el.className && el.className.toString ? el.className.toString().split(/\s+/).slice(0, 3).join(".") : ""));
+					if (el.clientHeight > 0) break;
 					el = el.parentElement;
+					hops++;
 				}
-				try { console.warn("[dsh-purge] main 插槽父链: " + chain.join(" > ")); } catch { /* ignore */ }
+				try { console.warn("[dsh-purge] main 插槽父链: " + chain.join(" > ") + (el && el.clientHeight > 0 ? "（取高 " + el.clientHeight + "px）" : "")); } catch { /* ignore */ }
+				if (el && el.clientHeight > 0) {
+					root.style.height = el.clientHeight + "px";
+					const set = () => { if (el.clientHeight > 0) root.style.height = el.clientHeight + "px"; };
+					const ro = new ResizeObserver(set);
+					ro.observe(el);
+					return () => ro.disconnect();
+				}
 			}, []);
 			// drill CSS 原本由 PurgeDock 注入，dock 删除后迁到这里（选择器是 .dshp-dock-body .rt-*，故面板包同 class）
 			useEffect(() => {
