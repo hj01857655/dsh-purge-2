@@ -1,22 +1,19 @@
 /**
- * 把 src/client/ 下的 TSX 组件打成一段 IIFE，注入 client.js 的 UI 标记区。
- * 产物形态与官方 client 插件一致：react 由宿主 ModuleLoader 的 require 提供。
+ * 构建 lib/client.js：src/client/index.tsx（TS/TSX 源码）→ ModuleLoader 形态产物。
+ * 与官方 client 插件一致：react 等由宿主 require 提供，产物直接给宿主加载。
  * 用法：node scripts/build-src-client.mjs [--check]
  */
-import { existsSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, readFileSync, mkdirSync } from 'node:fs'
 import { execFileSync } from 'node:child_process'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
-const clientPath = join(root, 'client.js')
-const entry = join(root, 'src', 'client', 'index.ts')
-
-const BEGIN = '/* __DSH_PURGE_UI_BEGIN__ */'
-const END = '/* __DSH_PURGE_UI_END__ */'
+const entry = join(root, 'src', 'client', 'index.tsx')
+const outfile = join(root, 'lib', 'client.js')
 const checkOnly = process.argv.includes('--check')
 
-/** 解析 esbuild 可执行文件：环境变量 → 本地 node_modules → 全局 npm → PATH。 */
+/** 解析 esbuild 可执行文件：环境变量 → 本地 node_modules → 全局 npm。 */
 function resolveEsbuild() {
   if (process.env.ESBUILD_BIN) return process.env.ESBUILD_BIN
   const exe = process.platform === 'win32' ? 'esbuild.exe' : 'esbuild'
@@ -33,11 +30,17 @@ function resolveEsbuild() {
 }
 
 const esbuildBin = resolveEsbuild()
-if (!esbuildBin) {
-  throw new Error('未找到 esbuild。安装：npm i -D esbuild，或用 ESBUILD_BIN 指定路径。')
-}
+if (!esbuildBin) throw new Error('未找到 esbuild。安装：npm i -D esbuild，或用 ESBUILD_BIN 指定路径。')
 
-const bundled = execFileSync(esbuildBin, [
+const banner = [
+  'window.__ModuleLoader__.load({ id: "dsh-purge", factory: (require) => {',
+  'var module = { exports: {} };',
+  'var exports = module.exports;',
+].join('\n')
+
+const footer = ['return module.exports;', '} });', ''].join('\n')
+
+const args = [
   entry,
   '--bundle',
   '--format=cjs',
@@ -47,39 +50,18 @@ const bundled = execFileSync(esbuildBin, [
   '--external:react',
   '--external:react-dom',
   '--external:react/jsx-runtime',
-], { cwd: root, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 })
-
-const body = bundled.replace(/^\/\/# sourceMappingURL=.*$/m, '').trimEnd()
-const indented = body.split('\n').map((line) => (line ? '\t\t\t' + line : line)).join('\n')
-const fragment = [
-  BEGIN,
-  '\t\t// 由 scripts/build-src-client.mjs 从 src/client/ 生成，勿手改。',
-  '\t\tconst __dshPurgeUI = (() => {',
-  '\t\t\tvar module = { exports: {} };',
-  '\t\t\tvar exports = module.exports;',
-  indented,
-  '\t\t\treturn module.exports;',
-  '\t\t})();',
-  END,
-].join('\n')
-
-const client = readFileSync(clientPath, 'utf8')
-const beginAt = client.indexOf(BEGIN)
-const endAt = client.indexOf(END)
+  '--banner:js=' + banner,
+  '--footer:js=' + footer,
+  '--outfile=' + outfile,
+]
 
 if (checkOnly) {
-  console.log(beginAt < 0 ? '标记区缺失（首次运行会自动插入）' : '标记区已存在')
-  console.log('产物字节数:', Buffer.byteLength(body))
+  console.log('入口:', entry)
+  console.log('产物:', outfile, existsSync(outfile) ? '(已存在)' : '(不存在)')
   process.exit(0)
 }
 
-let next
-if (beginAt < 0 || endAt < 0) {
-  const marker = '\t\tconst name = "dsh-purge";'
-  next = client.replace(marker, marker + '\n' + fragment)
-  if (next === client) throw new Error('无法定位插入点：找不到 const name = "dsh-purge";')
-} else {
-  next = client.slice(0, beginAt) + fragment + client.slice(endAt + END.length)
-}
-writeFileSync(clientPath, next)
-console.log('已注入 client.js，片段字节数:', Buffer.byteLength(fragment))
+mkdirSync(join(root, 'lib'), { recursive: true })
+execFileSync(esbuildBin, args, { cwd: root, stdio: 'inherit' })
+const size = readFileSync(outfile, 'utf8').length
+console.log('已生成 lib/client.js，字符数:', size)

@@ -1,60 +1,12 @@
-window.__ModuleLoader__.load({ id: "dsh-purge", factory: (require) => {
+// dsh-purge client 外壳源码（CJS）。历史手写 h() 代码逐步迁往 src/client/*.tsx。
+// 本文件由 esbuild 打包成 lib/client.js，勿直接分发给宿主。
+const react = require('react')
+const { SectionTabs } = require('./SectionTabs.tsx')
 
-		var module = { exports: {} };
-		var exports = module.exports;
-		Object.defineProperty(exports, Symbol.toStringTag, { value: "Module" });
-		let react = require("react");
 		const h = react.createElement;
 		const { useState, useEffect, useCallback, useRef, Component } = react;
 
 		const name = "dsh-purge";
-/* __DSH_PURGE_UI_BEGIN__ */
-		// 由 scripts/build-src-client.mjs 从 src/client/ 生成，勿手改。
-		const __dshPurgeUI = (() => {
-			var module = { exports: {} };
-			var exports = module.exports;
-			var __defProp = Object.defineProperty;
-			var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
-			var __getOwnPropNames = Object.getOwnPropertyNames;
-			var __hasOwnProp = Object.prototype.hasOwnProperty;
-			var __export = (target, all) => {
-			  for (var name in all)
-			    __defProp(target, name, { get: all[name], enumerable: true });
-			};
-			var __copyProps = (to, from, except, desc) => {
-			  if (from && typeof from === "object" || typeof from === "function") {
-			    for (let key of __getOwnPropNames(from))
-			      if (!__hasOwnProp.call(to, key) && key !== except)
-			        __defProp(to, key, { get: () => from[key], enumerable: !(desc = __getOwnPropDesc(from, key)) || desc.enumerable });
-			  }
-			  return to;
-			};
-			var __toCommonJS = (mod) => __copyProps(__defProp({}, "__esModule", { value: true }), mod);
-
-			// src/client/index.ts
-			var index_exports = {};
-			__export(index_exports, {
-			  SectionTabs: () => SectionTabs
-			});
-			module.exports = __toCommonJS(index_exports);
-
-			// src/client/SectionTabs.tsx
-			var import_jsx_runtime = require("react/jsx-runtime");
-			function SectionTabs({ tabs, active, onChange }) {
-			  return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: "dshp-section-tabs", children: tabs.map((tab) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
-			    "button",
-			    {
-			      type: "button",
-			      className: "dshp-section-tab" + (active === tab.key ? " on" : ""),
-			      onClick: () => onChange(tab.key),
-			      children: tab.label
-			    },
-			    tab.key
-			  )) });
-			}
-			return module.exports;
-		})();
-/* __DSH_PURGE_UI_END__ */
 		const inject = ["slots", "locale"];
 		const NS = "settings.dsh-purge";
 		let translate = (key) => key;
@@ -2036,8 +1988,7 @@ body[data-ds-dark-theme] .dshp-main-panel{--dshp-ink:var(--dsw-alias-label-prima
 					h("h3", { className: "dshp-title" }, t("purge.title")),
 					h("span", { className: "dshp-pill" }, t("surface." + hostSurface)),
 				),
-				// 分页条由 src/client/SectionTabs.tsx 构建注入（build-src-client.mjs）
-				h(__dshPurgeUI.SectionTabs, {
+				h(SectionTabs, {
 					tabs: [
 						{ key: "status", label: t("section.status") },
 						{ key: "power", label: t("power.title") },
@@ -9009,9 +8960,4 @@ body[data-ds-dark-theme] .dshp-rewind-item span{color:var(--dsw-alias-label-tert
 			}
 		}
 
-		exports.name = name;
-		exports.inject = inject;
-		exports.apply = apply;
-		return module.exports;
-	}
-});
+		module.exports = { name, inject, apply };

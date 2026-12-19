@@ -10,7 +10,7 @@ import { fileURLToPath } from "node:url";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const drillSrc = join(root, "lib", "redteam", "client.js");
-const clientPath = join(root, "client.js");
+const clientPath = join(root, "src", "client", "legacy.cjs");
 
 const BEGIN = "/* __DSH_PURGE_DRILL_BEGIN__ */";
 const END = "/* __DSH_PURGE_DRILL_END__ */";

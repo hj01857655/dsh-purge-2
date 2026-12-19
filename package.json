@@ -9,7 +9,7 @@
     ".": {
       "default": "./lib/index.js"
     },
-    "./client": "./client.js",
+    "./client": "./lib/client.js",
     "./redteam": "./lib/redteam/index.js",
     "./redteam/store": "./lib/redteam/store.js",
     "./redteam/ui": "./lib/redteam/ui.js",
@@ -27,7 +27,7 @@
     "presets",
     "skills",
     "scripts",
-    "client.js",
+    "src",
     "cordis.patch.yml",
     "screenshots.json",
     "README.md",
@@ -41,7 +41,7 @@
   ],
   "scripts": {
     "embed-prompt": "node scripts/embed-default-prompt.mjs",
-    "build:client": "node scripts/build-client.mjs",
+    "build:client": "node scripts/build-src-client.mjs",
     "build:market": "node scripts/build-market.mjs",
     "validate:market": "node market/validate.mjs market-dist/index.json"
   },
