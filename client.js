@@ -1066,6 +1066,13 @@ body:not([data-ds-dark-theme]) .dshp-auth-ops button.primary{background:var(--ds
 .dshp-dock[data-theme="white"] .dshp-dock-body .rt-err{color:#9a3434!important}
 .dshp-dock[data-theme="dusk"] .dshp-dock-body .rt-err{color:#f0b4b4!important}
 .dshp-dock-body .rt-rep-http,.dshp-dock-body pre{background:color-mix(in srgb,var(--dsw-alias-bg-layer-1,#fff) 84%,transparent)!important;color:var(--dshp-ink)!important;border:1px solid color-mix(in srgb,var(--dsw-alias-border-l1,#888) 60%,transparent)!important}
+.dshp-main-panel{height:100%;display:flex;flex-direction:column;min-height:0}
+.dshp-main-tabs{display:flex;gap:4px;padding:8px 12px 0;border-bottom:1px solid color-mix(in srgb,var(--dsw-alias-border-l1,var(--dshp-line,#555)) 55%,transparent)}
+.dshp-main-tab{appearance:none;border:0;background:transparent;color:var(--dshp-mute);font:12px/1 inherit;padding:8px 12px;cursor:pointer;border-bottom:2px solid transparent}
+.dshp-main-tab.on{color:var(--dshp-ink);border-bottom-color:var(--dsw-alias-brand-primary,#6dbf8c)}
+.dshp-main-body{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column}
+.dshp-sidebar-row{display:flex;align-items:center;gap:8px;width:100%;height:32px}
+.dshp-sidebar-icon{font-size:14px;line-height:1}
 `;
 
 		function formatSize(bytes) {
@@ -8585,6 +8592,33 @@ body[data-ds-dark-theme] .dshp-rewind-item span{color:var(--dsw-alias-label-tert
 			);
 		}
 
+		// 侧栏入口（2026-12-20）：sidebar.panellist 行 + main keyed 面板
+		// 行组件由宿主侧栏包进行按钮，本组件只出图标+标签；选择驱动，不自定义 onClick。
+		function PurgeSidebarRow() {
+			return h("div", { className: "dshp-sidebar-row" },
+				h("span", { className: "dshp-sidebar-icon", "aria-hidden": "true" }, "◈"),
+				h("span", null, "dsh-purge"),
+			);
+		}
+
+		// main keyed 面板：清洗/演练双 tab + 主体（与浮层 dock 同内容，去浮窗外壳）。
+		function PurgeMainPanel() {
+			const t = useT();
+			const st = useDock();
+			const body = st.tab === "clean"
+				? h(SettingsRoot, { t })
+				: (readDrillAuth() && __dshPurgeDrill && __dshPurgeDrill.Panel
+					? h(__dshPurgeDrill.Panel, { embedded: true })
+					: h("div", { style: { padding: 16, color: "var(--dsw-alias-label-secondary)" } }, t("dock.unauthorized")));
+			return h("div", { className: "dshp-main-panel" },
+				h("div", { className: "dshp-main-tabs" },
+					h("button", { type: "button", className: "dshp-main-tab" + (st.tab === "clean" ? " on" : ""), onClick: () => setDock({ tab: "clean", authOpen: false, pending: "tab" }) }, t("dock.clean")),
+					h("button", { type: "button", className: "dshp-main-tab" + (st.tab === "drill" ? " on" : ""), onClick: () => requestDrill("tab") }, t("dock.drill")),
+				),
+				h("div", { className: "dshp-main-body" }, body),
+			);
+		}
+
 		function PurgeLauncher() {
 			const t = useT();
 			const st = useDock();
@@ -8757,6 +8791,17 @@ body[data-ds-dark-theme] .dshp-rewind-item span{color:var(--dsw-alias-label-tert
 				id: "dsh-purge-dock",
 				order: 50,
 			}, () => h(react.Fragment, null, h(WelcomeNotice), h(PurgeLauncher), h(PurgeDock), h(HeroNewSessionMount), h(TabRowPurgeMount), h(EnvAdaptSendGate))));
+			// 侧栏入口（2026-12-20）：sidebar.panellist 行 + main keyed 面板（选择不抛错）
+			ctx.slots.inject("sidebar.panellist", () => ctx.slots.register({
+				name: "sidebar.panellist",
+				id: "dsh-purge",
+				order: 60,
+			}, PurgeSidebarRow));
+			ctx.slots.inject("main", () => ctx.slots.register({
+				name: "main",
+				key: "dsh-purge",
+				locale: NS,
+			}, PurgeMainPanel));
 			try {
 				if (typeof ctx.inject === "function") {
 					ctx.inject(["sessions", "uiWorkspace", "workspaces", "conversation"], (host) => installRewindUi(host));
