@@ -707,3 +707,29 @@ export const zh = {
 			"continue.limit": "Continue limit reached",
 			"continue.fail": "Continue failed: {error}",
 		};
+
+export function clientGuessSurface() {
+			try {
+				if (typeof navigator !== "undefined" && /electron/i.test(navigator.userAgent || "")) return "desktop";
+				if (typeof location !== "undefined") {
+					const port = String(location.port || "");
+					if (port === "43120") return "desktop";
+					const host = String(location.hostname || "");
+					if (host && host !== "127.0.0.1" && host !== "localhost" && /dsh desktop/i.test(String(location.href || ""))) return "desktop";
+				}
+			} catch { /* ignore */ }
+			return "";
+		}
+
+export function hostSurfaceOf(s) {
+			return (s && s.surface) || clientGuessSurface() || "web";
+		}
+
+export function hostText(t, key, surface) {
+			if (surface && surface !== "web") {
+				const specific = key + "." + surface;
+				const hit = t(specific);
+				if (hit && hit !== specific) return hit;
+			}
+			return t(key);
+		}
