@@ -8610,12 +8610,21 @@ body[data-ds-dark-theme] .dshp-rewind-item span{color:var(--dsw-alias-label-tert
 				: (readDrillAuth() && __dshPurgeDrill && __dshPurgeDrill.Panel
 					? h(__dshPurgeDrill.Panel, { embedded: true })
 					: h("div", { style: { padding: 16, color: "var(--dsw-alias-label-secondary)" } }, t("dock.unauthorized")));
-			return h("div", { className: "dshp-main-panel" },
-				h("div", { className: "dshp-main-tabs" },
-					h("button", { type: "button", className: "dshp-main-tab" + (st.tab === "clean" ? " on" : ""), onClick: () => setDock({ tab: "clean", authOpen: false, pending: "tab" }) }, t("dock.clean")),
-					h("button", { type: "button", className: "dshp-main-tab" + (st.tab === "drill" ? " on" : ""), onClick: () => requestDrill("tab") }, t("dock.drill")),
+			const authNode = st.authOpen ? h(AuthGate, { pending: st.pending }) : null;
+			let authPortal = null;
+			try {
+				const rd = require("react-dom");
+				if (rd && typeof rd.createPortal === "function" && typeof document !== "undefined" && document.body) authPortal = rd.createPortal(authNode, document.body);
+			} catch { /* host 可能没暴露 react-dom */ }
+			return h(react.Fragment, null,
+				h("div", { className: "dshp-main-panel" },
+					h("div", { className: "dshp-main-tabs" },
+						h("button", { type: "button", className: "dshp-main-tab" + (st.tab === "clean" ? " on" : ""), onClick: () => setDock({ tab: "clean", authOpen: false, pending: "tab" }) }, t("dock.clean")),
+						h("button", { type: "button", className: "dshp-main-tab" + (st.tab === "drill" ? " on" : ""), onClick: () => requestDrill("tab") }, t("dock.drill")),
+					),
+					h("div", { className: "dshp-main-body" }, body),
 				),
-				h("div", { className: "dshp-main-body" }, body),
+				authPortal || authNode,
 			);
 		}
 
@@ -8790,7 +8799,7 @@ body[data-ds-dark-theme] .dshp-rewind-item span{color:var(--dsw-alias-label-tert
 				name: "shell.overlay",
 				id: "dsh-purge-dock",
 				order: 50,
-			}, () => h(react.Fragment, null, h(WelcomeNotice), h(PurgeLauncher), h(PurgeDock), h(HeroNewSessionMount), h(TabRowPurgeMount), h(EnvAdaptSendGate))));
+			}, () => h(react.Fragment, null, h(WelcomeNotice), h(TabRowPurgeMount), h(EnvAdaptSendGate))));
 			// 侧栏入口（2026-12-20）：sidebar.panellist 行 + main keyed 面板（选择不抛错）
 			ctx.slots.inject("sidebar.panellist", () => ctx.slots.register({
 				name: "sidebar.panellist",
