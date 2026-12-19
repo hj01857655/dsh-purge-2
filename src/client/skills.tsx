@@ -179,11 +179,24 @@ export function SkillsSection() {
 
 			if (!onBeta) return null;
 
+			// 内置技能进度：有可装的就给出入口，避免技能页干空着
+			const builtinMissing = (st && st.builtin && Array.isArray(st.builtin.missing)) ? st.builtin.missing.length : 0;
+
 			let list;
 			if (!st) {
 				list = h("div", { className: "dshp-skel", style: { height: 80, margin: 12 } });
 			} else if (!st.skills || st.skills.length === 0) {
-				list = h("p", { className: "dshp-empty" }, t("skills.empty"));
+				list = h("div", { className: "dshp-empty" },
+					h("p", null, t("skills.empty")),
+					builtinMissing > 0
+						? h(Btn, {
+							tiny: true,
+							kind: "primary",
+							disabled: busy,
+							onClick: () => doPost("install-builtin", {}),
+						}, t("skills.builtin.install") + " (" + builtinMissing + ")")
+						: null,
+				);
 			} else {
 				list = st.skills.map((item) => {
 					const isEdit = item.id === editId;
@@ -227,7 +240,18 @@ export function SkillsSection() {
 			return h("section", { className: "dshp-panel", "aria-label": t("skills.title") },
 				h("div", { className: "dshp-head" },
 					h("h3", { className: "dshp-title" }, t("skills.title")),
-					h("div", { className: "dshp-row", style: { margin: 0 } }, noticeNode(notice)),
+					h("div", { className: "dshp-row", style: { margin: 0 } },
+						noticeNode(notice),
+						builtinMissing > 0
+							? h(Btn, {
+								tiny: true,
+								kind: "primary",
+								disabled: busy,
+								title: t("skills.builtin.hint"),
+								onClick: () => doPost("install-builtin", {}),
+							}, t("skills.builtin.install") + " (" + builtinMissing + ")")
+							: null,
+					),
 				),
 				h("p", { className: "dshp-hint", style: { margin: "0 0 10px", color: "var(--dshp-mute)", fontSize: 12 } }, hostText(t, "skills.hint", hostSurfaceOf())),
 				h("div", { className: "dshp-split" },
