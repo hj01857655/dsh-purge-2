@@ -118,6 +118,14 @@ body[data-ds-dark-theme] .dshp-restart-card .dshp-btn-primary,body[data-ds-dark-
 .dshp-search input{flex:1;min-width:0;height:30px;padding:0 10px;border:1px solid var(--dshp-line);border-radius:6px;background:var(--dshp-bg);color:inherit;font:inherit;font-size:13px}
 .dshp-search input:focus{outline:none;border-color:var(--dshp-accent)}
 .dshp-search em{font-family:var(--dshp-mono);font-size:11px;font-style:normal;color:var(--dshp-mute);white-space:nowrap}
+/* 角色筛选 chips：一排胶囊按钮，选中态用强调色 */
+.dshp-chips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px}
+.dshp-chips button{appearance:none;border:1px solid var(--dshp-line);background:transparent;color:var(--dshp-mute);border-radius:999px;padding:3px 10px;font:inherit;font-size:12px;line-height:1.5;cursor:pointer}
+.dshp-chips button:hover{border-color:var(--dshp-accent);color:var(--dshp-ink)}
+.dshp-chips button.on{background:var(--dshp-accent-soft);border-color:var(--dshp-accent);color:var(--dshp-ink);font-weight:600}
+/* 分组标题：滚动时吸顶，带条数 */
+.dshp-group-h{position:sticky;top:0;z-index:1;display:flex;align-items:center;gap:6px;padding:6px 12px;background:var(--dshp-bg);border-bottom:1px solid var(--dshp-line);font-size:11px;font-weight:650;color:var(--dshp-mute);letter-spacing:.4px}
+.dshp-group-h em{font-family:var(--dshp-mono);font-style:normal;font-weight:400}
 .dshp-ruleitem{display:flex;align-items:center;gap:12px;width:100%;padding:10px 12px;border:0;border-bottom:1px solid var(--dshp-line);background:transparent;color:inherit;font:inherit;text-align:left;cursor:pointer}
 .dshp-ruleitem:hover{background:var(--dshp-fill)}
 .dshp-ruleitem.is-edit{background:var(--dshp-accent-soft)}

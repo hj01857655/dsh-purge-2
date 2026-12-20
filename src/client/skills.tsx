@@ -7,6 +7,17 @@ import { formatSize, noticeNode, Btn } from './ui'
 // 遗留 h() 调用，逐步改写为 JSX
 const h = React.createElement
 
+/** 技能分组顺序：先按 role，逆向类按 id 关键词单独成组。 */
+const ROLE_ORDER = ["recon", "vuln-scan", "exploit", "internal", "reverse", "dev", "plan"]
+const REVERSE_ID_RE = /reverse|frida|keygen|deobfusc|obfusc|env-patch|font-|protocol-signature|wasm|binary-protocol|traffic-capture|spa-data|anti-bot|captcha|crypto-ident|memory-rev|apk|dotnet|android|ios|miniprogram/
+
+/** 判定条目所属分组。 */
+export function groupOf(item) {
+  if (REVERSE_ID_RE.test(String((item && item.id) || ""))) return "reverse"
+  const role = String((item && item.role) || "")
+  return ROLE_ORDER.includes(role) ? role : "dev"
+}
+
 export function skillUiAllowed(d) {
 			if (!d) return false;
 			const ver = String(d.plugin_version || d.localVersion || "").replace(/^v/i, "");
@@ -34,6 +45,8 @@ export function SkillsSection() {
 			const folderRef = useRef(null);
 			// 技能多起来后靠搜索定位，避免一屏几十项滚动
 			const [q, setQ] = useState("");
+			// 角色筛选：空串表示全部
+			const [roleFilter, setRoleFilter] = useState("");
 
 			const loadStatus = useCallback(() => {
 				const tr = tRef.current;
@@ -183,19 +196,28 @@ export function SkillsSection() {
 
 			const all = (st && Array.isArray(st.skills)) ? st.skills : [];
 			const kw = q.trim().toLowerCase();
-			const shown = kw
+			// 搜索先过一遍，再按角色筛，两个条件叠加
+			const searched = kw
 				? all.filter((it) => String(it.id).toLowerCase().includes(kw) || String(it.description || "").toLowerCase().includes(kw))
 				: all;
+			const shown = roleFilter ? searched.filter((it) => groupOf(it) === roleFilter) : searched;
 
-			let list;
-			if (!st) {
-				list = h("div", { className: "dshp-skel", style: { height: 80, margin: 12 } });
-			} else if (all.length === 0) {
-				list = h("p", { className: "dshp-empty" }, t("skills.empty"));
-			} else if (shown.length === 0) {
-				list = h("p", { className: "dshp-empty" }, t("skills.noMatch"));
-			} else {
-				list = shown.map((item) => {
+			// 分桶：固定顺序，空组不渲染
+			const buckets = new Map();
+			for (const it of shown) {
+				const g = groupOf(it);
+				if (!buckets.has(g)) buckets.set(g, []);
+				buckets.get(g).push(it);
+			}
+			// chips 计数基于搜索结果，不受当前筛选影响
+			const chipCount = new Map();
+			for (const it of searched) {
+				const g = groupOf(it);
+				chipCount.set(g, (chipCount.get(g) || 0) + 1);
+			}
+			const groups = ROLE_ORDER.filter((g) => buckets.has(g));
+
+			const renderItem = (item) => {
 					const isEdit = item.id === editId;
 					return h("div", {
 						key: item.id,
@@ -229,7 +251,23 @@ export function SkillsSection() {
 							}, t("delete")),
 						),
 					);
-				});
+				};
+
+			let list;
+			if (!st) {
+				list = h("div", { className: "dshp-skel", style: { height: 80, margin: 12 } });
+			} else if (all.length === 0) {
+				list = h("p", { className: "dshp-empty" }, t("skills.empty"));
+			} else if (shown.length === 0) {
+				list = h("p", { className: "dshp-empty" }, t("skills.noMatch"));
+			} else {
+				list = groups.map((g) => h(React.Fragment, { key: g },
+					h("div", { className: "dshp-group-h" },
+						t("skills.role." + g),
+						h("em", null, buckets.get(g).length),
+					),
+					buckets.get(g).map(renderItem),
+				));
 			}
 
 			return h("section", { className: "dshp-panel", "aria-label": t("skills.title") },
@@ -246,6 +284,21 @@ export function SkillsSection() {
 						onChange: (e) => setQ(e.target.value),
 					}),
 					h("em", null, shown.length + " / " + all.length),
+				),
+				// 角色筛选：点一次筛选，再点一次取消
+				h("div", { className: "dshp-chips" },
+					h("button", {
+						type: "button",
+						className: roleFilter === "" ? "on" : "",
+						onClick: () => setRoleFilter(""),
+					}, t("skills.role.all") + " " + searched.length),
+					ROLE_ORDER.filter((g) => chipCount.has(g)).map((g) =>
+						h("button", {
+							key: g,
+							type: "button",
+							className: roleFilter === g ? "on" : "",
+							onClick: () => setRoleFilter(roleFilter === g ? "" : g),
+						}, t("skills.role." + g) + " " + chipCount.get(g))),
 				),
 				h("p", { className: "dshp-hint", style: { margin: "0 0 10px", color: "var(--dshp-mute)", fontSize: 12 } }, hostText(t, "skills.hint", hostSurfaceOf())),
 				h("div", { className: "dshp-split" },
