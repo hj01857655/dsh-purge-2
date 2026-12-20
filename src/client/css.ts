@@ -126,6 +126,44 @@ body[data-ds-dark-theme] .dshp-restart-card .dshp-btn-primary,body[data-ds-dark-
 /* 分组标题：滚动时吸顶，带条数 */
 .dshp-group-h{position:sticky;top:0;z-index:1;display:flex;align-items:center;gap:6px;padding:6px 12px;background:var(--dshp-bg);border-bottom:1px solid var(--dshp-line);font-size:11px;font-weight:650;color:var(--dshp-mute);letter-spacing:.4px}
 .dshp-group-h em{font-family:var(--dshp-mono);font-style:normal;font-weight:400}
+/* 组色标：左侧短条，按角色区分，让分组在视觉上可辨 */
+.dshp-group-h[data-role]::before{content:"";flex:0 0 auto;width:3px;height:11px;border-radius:2px;background:var(--dshp-accent)}
+.dshp-group-h[data-role="recon"]::before{background:#5b9bd5}
+.dshp-group-h[data-role="vuln-scan"]::before{background:#e0a33a}
+.dshp-group-h[data-role="exploit"]::before{background:#d9665e}
+.dshp-group-h[data-role="internal"]::before{background:#9578d0}
+.dshp-group-h[data-role="reverse"]::before{background:#40ab7e}
+.dshp-group-h[data-role="dev"]::before{background:#7d8899}
+.dshp-group-h[data-role="plan"]::before{background:#c9a227}
+/* 条目：hover 才显出删除按钮，减少列表噪音 */
+.dshp-ruleitem{position:relative;transition:background .12s ease}
+.dshp-rule-ops{opacity:.5;transition:opacity .12s ease}
+.dshp-ruleitem:hover .dshp-rule-ops,.dshp-ruleitem:focus-within .dshp-rule-ops{opacity:1}
+/* 描述单行截断，避免长文案把行撑高 */
+.dshp-rule-desc{display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden;text-overflow:ellipsis}
+/* 列表滚动条瘦身 */
+.dshp-rulebody::-webkit-scrollbar{width:8px}
+.dshp-rulebody::-webkit-scrollbar-track{background:transparent}
+.dshp-rulebody::-webkit-scrollbar-thumb{background:var(--dshp-line);border-radius:4px}
+.dshp-rulebody::-webkit-scrollbar-thumb:hover{background:var(--dshp-mute)}
+/* chips 过渡 */
+.dshp-chips button{transition:background .12s ease,border-color .12s ease,color .12s ease}
+/* chips 里的条数弱化，不抢标签本身 */
+.dshp-chips button span{margin-left:5px;opacity:.6;font-family:var(--dshp-mono);font-size:11px}
+/* 组标题吸顶时加投影，滚动有层次感 */
+.dshp-group-h{box-shadow:0 1px 2px rgba(0,0,0,.05)}
+/* 条目左侧组色条：常驻淡显，hover 提亮 —— 整列一眼能看出分组归属 */
+.dshp-ruleitem::before{content:"";position:absolute;left:0;top:0;bottom:0;width:2px;background:transparent;opacity:.3;transition:opacity .12s ease,background .12s ease}
+.dshp-ruleitem:hover::before{opacity:1}
+.dshp-ruleitem[data-role="recon"]::before{background:#5b9bd5}
+.dshp-ruleitem[data-role="vuln-scan"]::before{background:#e0a33a}
+.dshp-ruleitem[data-role="exploit"]::before{background:#d9665e}
+.dshp-ruleitem[data-role="internal"]::before{background:#9578d0}
+.dshp-ruleitem[data-role="reverse"]::before{background:#40ab7e}
+.dshp-ruleitem[data-role="dev"]::before{background:#7d8899}
+.dshp-ruleitem[data-role="plan"]::before{background:#c9a227}
+/* 空态居中留白 */
+.dshp-empty{display:flex;align-items:center;justify-content:center;min-height:96px;padding:24px 16px;color:var(--dshp-mute);font-size:13px;text-align:center}
 .dshp-ruleitem{display:flex;align-items:center;gap:12px;width:100%;padding:10px 12px;border:0;border-bottom:1px solid var(--dshp-line);background:transparent;color:inherit;font:inherit;text-align:left;cursor:pointer}
 .dshp-ruleitem:hover{background:var(--dshp-fill)}
 .dshp-ruleitem.is-edit{background:var(--dshp-accent-soft)}

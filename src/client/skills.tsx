@@ -222,6 +222,7 @@ export function SkillsSection() {
 					return h("div", {
 						key: item.id,
 						className: "dshp-ruleitem" + (isEdit ? " is-edit" : ""),
+						"data-role": groupOf(item),
 						role: "button",
 						tabIndex: 0,
 						onClick: () => openSkill(item.id),
@@ -233,7 +234,7 @@ export function SkillsSection() {
 								h("span", { className: "dshp-rule-meta", style: { margin: 0, marginLeft: "auto" } },
 									formatSize(item.size)),
 							),
-							h("span", { className: "dshp-rule-meta" },
+							h("span", { className: "dshp-rule-meta dshp-rule-desc", title: item.valid ? (item.description || "") : "" },
 								item.valid ? (item.description || "") : t("skills.invalid"),
 							),
 						),
@@ -262,7 +263,7 @@ export function SkillsSection() {
 				list = h("p", { className: "dshp-empty" }, t("skills.noMatch"));
 			} else {
 				list = groups.map((g) => h(React.Fragment, { key: g },
-					h("div", { className: "dshp-group-h" },
+					h("div", { className: "dshp-group-h", "data-role": g },
 						t("skills.role." + g),
 						h("em", null, buckets.get(g).length),
 					),
@@ -291,14 +292,14 @@ export function SkillsSection() {
 						type: "button",
 						className: roleFilter === "" ? "on" : "",
 						onClick: () => setRoleFilter(""),
-					}, t("skills.role.all") + " " + searched.length),
+					}, t("skills.role.all"), h("span", null, searched.length)),
 					ROLE_ORDER.filter((g) => chipCount.has(g)).map((g) =>
 						h("button", {
 							key: g,
 							type: "button",
 							className: roleFilter === g ? "on" : "",
 							onClick: () => setRoleFilter(roleFilter === g ? "" : g),
-						}, t("skills.role." + g) + " " + chipCount.get(g))),
+						}, t("skills.role." + g), h("span", null, chipCount.get(g)))),
 				),
 				h("p", { className: "dshp-hint", style: { margin: "0 0 10px", color: "var(--dshp-mute)", fontSize: 12 } }, hostText(t, "skills.hint", hostSurfaceOf())),
 				h("div", { className: "dshp-split" },
