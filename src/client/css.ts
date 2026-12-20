@@ -316,7 +316,8 @@ body[data-ds-dark-theme] .dshp-main-panel{--dshp-ink:var(--dsw-alias-label-prima
 .dshp-section-tab:hover{background:var(--dshp-fill);color:var(--dshp-ink)}
 .dshp-section-tab.on{color:var(--dshp-ink);border-bottom-color:var(--dshp-accent);font-weight:600}
 .dshp-section-tab:focus-visible{outline:2px solid var(--dshp-accent);outline-offset:-2px}
-.dshp-power{position:sticky;top:75px;z-index:4;background:var(--dsw-alias-bg-layer-1,var(--dsw-alias-bg-layer-2,#fff));padding:10px 14px;margin:0 -14px 12px;border-bottom:1px solid color-mix(in srgb,var(--dsw-alias-border-l1,var(--dshp-line,#555)) 40%,transparent)}
+/* 状态页顶部的内联开关卡片 */
+.dshp-power.is-inline{position:relative;display:flex;align-items:center;gap:12px;margin:0 0 14px;padding:11px 14px;border:1px solid var(--dshp-line);border-radius:8px;background:var(--dshp-bg);box-shadow:0 1px 2px rgba(0,0,0,.04)}
 .dshp-main-header{display:flex;align-items:center;gap:8px;padding:10px 14px;border-bottom:1px solid color-mix(in srgb,var(--dsw-alias-border-l1,var(--dshp-line,#555)) 55%,transparent)}
 .dshp-hdr-badge{font-size:11px;padding:2px 8px;border-radius:999px;border:1px solid var(--dsw-alias-border-l1,var(--dshp-line,#555));color:var(--dsw-alias-label-secondary)}
 .dshp-hdr-badge.on{color:var(--dsw-alias-state-success,#6dbf8c);border-color:color-mix(in srgb,var(--dsw-alias-state-success,#6dbf8c) 45%,transparent)}
