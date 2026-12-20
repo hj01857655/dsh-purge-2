@@ -112,7 +112,12 @@ body[data-ds-dark-theme] .dshp-restart-card .dshp-btn-primary,body[data-ds-dark-
 .dshp-empty{padding:28px 12px;font-size:13px;color:var(--dshp-mute);text-align:center}
 .dshp-split{display:flex;flex-direction:column;gap:12px}
 .dshp-rulelist{display:flex;flex-direction:column;border:1px solid var(--dshp-line);border-radius:8px;background:var(--dshp-bg);overflow:hidden}
-.dshp-rulebody{max-height:240px;overflow:auto}
+.dshp-rulebody{max-height:340px;overflow:auto}
+/* 技能/规则列表的搜索条：与列表同宽，带计数 */
+.dshp-search{display:flex;align-items:center;gap:8px;margin:0 0 8px}
+.dshp-search input{flex:1;min-width:0;height:30px;padding:0 10px;border:1px solid var(--dshp-line);border-radius:6px;background:var(--dshp-bg);color:inherit;font:inherit;font-size:13px}
+.dshp-search input:focus{outline:none;border-color:var(--dshp-accent)}
+.dshp-search em{font-family:var(--dshp-mono);font-size:11px;font-style:normal;color:var(--dshp-mute);white-space:nowrap}
 .dshp-ruleitem{display:flex;align-items:center;gap:12px;width:100%;padding:10px 12px;border:0;border-bottom:1px solid var(--dshp-line);background:transparent;color:inherit;font:inherit;text-align:left;cursor:pointer}
 .dshp-ruleitem:hover{background:var(--dshp-fill)}
 .dshp-ruleitem.is-edit{background:var(--dshp-accent-soft)}

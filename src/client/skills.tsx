@@ -32,6 +32,8 @@ export function SkillsSection() {
 			const [notice, setNotice] = useState({ kind: "idle", text: "" });
 			const zipRef = useRef(null);
 			const folderRef = useRef(null);
+			// 技能多起来后靠搜索定位，避免一屏几十项滚动
+			const [q, setQ] = useState("");
 
 			const loadStatus = useCallback(() => {
 				const tr = tRef.current;
@@ -179,13 +181,21 @@ export function SkillsSection() {
 
 			if (!onBeta) return null;
 
+			const all = (st && Array.isArray(st.skills)) ? st.skills : [];
+			const kw = q.trim().toLowerCase();
+			const shown = kw
+				? all.filter((it) => String(it.id).toLowerCase().includes(kw) || String(it.description || "").toLowerCase().includes(kw))
+				: all;
+
 			let list;
 			if (!st) {
 				list = h("div", { className: "dshp-skel", style: { height: 80, margin: 12 } });
-			} else if (!st.skills || st.skills.length === 0) {
+			} else if (all.length === 0) {
 				list = h("p", { className: "dshp-empty" }, t("skills.empty"));
+			} else if (shown.length === 0) {
+				list = h("p", { className: "dshp-empty" }, t("skills.noMatch"));
 			} else {
-				list = st.skills.map((item) => {
+				list = shown.map((item) => {
 					const isEdit = item.id === editId;
 					return h("div", {
 						key: item.id,
@@ -196,16 +206,14 @@ export function SkillsSection() {
 						onKeyDown: (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openSkill(item.id); } },
 					},
 						h("div", { className: "dshp-rule-main" },
-							h("span", { className: "dshp-rule-name" }, item.id),
-							h("span", { className: "dshp-rule-meta" },
-								(item.valid ? item.description : t("skills.invalid")) + " · " + formatSize(item.size),
+							h("span", { className: "dshp-rule-name" },
+								item.id,
+								h("span", { className: "dshp-rule-meta", style: { margin: 0, marginLeft: "auto" } },
+									formatSize(item.size)),
 							),
-							item.valid ? h("span", { className: "dshp-rule-meta" },
-								[
-									item.userInvocable ? t("skills.call.slash", { cmd: "/" + item.id }) : t("skills.call.userOff"),
-									item.modelInvocable ? t("skills.call.model") : t("skills.call.modelOff"),
-								].join(" · "),
-							) : null,
+							h("span", { className: "dshp-rule-meta" },
+								item.valid ? (item.description || "") : t("skills.invalid"),
+							),
 						),
 						h("div", { className: "dshp-rule-ops" },
 							h(Btn, {
@@ -228,6 +236,16 @@ export function SkillsSection() {
 				h("div", { className: "dshp-head" },
 					h("h3", { className: "dshp-title" }, t("skills.title")),
 					h("div", { className: "dshp-row", style: { margin: 0 } }, noticeNode(notice)),
+				),
+				h("div", { className: "dshp-search" },
+					h("input", {
+						type: "search",
+						placeholder: t("skills.search.placeholder"),
+						"aria-label": t("skills.search.placeholder"),
+						value: q,
+						onChange: (e) => setQ(e.target.value),
+					}),
+					h("em", null, shown.length + " / " + all.length),
 				),
 				h("p", { className: "dshp-hint", style: { margin: "0 0 10px", color: "var(--dshp-mute)", fontSize: 12 } }, hostText(t, "skills.hint", hostSurfaceOf())),
 				h("div", { className: "dshp-split" },
