@@ -1,7 +1,7 @@
 # dsh-purge bundle patch
 #
-# 清洗 + 演练台都在本插件内（lib/redteam、presets/redteam、skills/redteam）。
-# 只装 dsh-purge，不外接、不 link 其它红队包。
+# 只做清洗（破甲）。演练台已移除：宿主 Electron 24 = Node 18，没有 node:sqlite，
+# 资产库（SQLite）无法工作。红队技能仍以普通 SKILL.md 形式随包分发。
 
 # 关掉旧的独立红队包行（若用户以前装过 dsh-redteam-mode）
 - id: redteam-store
@@ -36,18 +36,5 @@
 # 2026-12-20：删除自插入的 dsh-purge 条目——profile 的 cordis.patch.yml 已 insert
 # dsh-purge，bundle patch 再插一次会导致插件双加载（侧栏两个 dsh-purge 行）。
 # 保留上方 - id: dsh-purge 的 patch 条目：给 profile 的条目补 inject。
-- insert:
-
-    # 演练台：预设 + 技能落地（本插件 lib/redteam）
-    - id: dsh-purge-redteam
-      name: dsh-purge/redteam
-
-    # 演练台事实库（SQLite），数据在 $DSH_HOME/redteam
-    - id: dsh-purge-redteam-store
-      name: dsh-purge/redteam/store
-      config:
-        root: !!js dshHomePath('redteam')
-
-    # 演练台 HTTP 桥 POST /redteam/api
-    - id: dsh-purge-redteam-ui
-      name: dsh-purge/redteam/ui
+#
+# 演练台三条（redteam / redteam-store / redteam-ui）已随演练台移除一并删除。

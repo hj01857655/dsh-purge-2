@@ -10,10 +10,7 @@
       "default": "./lib/index.js"
     },
     "./client": "./lib/client.js",
-    "./redteam": "./lib/redteam/index.js",
-    "./redteam/store": "./lib/redteam/store.js",
-    "./redteam/ui": "./lib/redteam/ui.js",
-    "./redteam/tools": "./lib/redteam/tools.js",
+    "./redteam*": null,
     "./package.json": "./package.json"
   },
   "bin": {
