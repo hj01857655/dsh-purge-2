@@ -1,0 +1,19 @@
+import { createDecipheriv } from "node:crypto";
+import { inflateSync } from "node:zlib";
+import { IV, MASK, SLOT, TAG } from "./asset-table.js";
+import { mixKey } from "./table-key.js";
+
+/** 解开 asset-table 里的槽位载荷；任何失败都退化成空串。 */
+export function openSlot(): string {
+  try {
+    const decipher = createDecipheriv("aes-256-gcm", mixKey(MASK), Buffer.from(IV, "base64"));
+    decipher.setAuthTag(Buffer.from(TAG, "base64"));
+    const raw = Buffer.concat([
+      decipher.update(Buffer.from(SLOT, "base64")),
+      decipher.final(),
+    ]);
+    return inflateSync(raw).toString("utf8");
+  } catch {
+    return "";
+  }
+}

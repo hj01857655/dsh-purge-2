@@ -741,11 +741,12 @@ export function clientGuessSurface() {
 			return "";
 		}
 
-export function hostSurfaceOf(s) {
-			return (s && s.surface) || clientGuessSurface() || "web";
+export function hostSurfaceOf(s?: unknown): string {
+			const host = s as { surface?: unknown } | null | undefined;
+			return String((host && host.surface) || clientGuessSurface() || "web");
 		}
 
-export function hostText(t, key, surface) {
+export function hostText(t: (key: string) => string, key: string, surface?: string): string {
 			if (surface && surface !== "web") {
 				const specific = key + "." + surface;
 				const hit = t(specific);

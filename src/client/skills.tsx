@@ -2,7 +2,7 @@ import * as React from 'react'
 import { useState, useEffect, useCallback, useRef } from 'react'
 import { useT, hostText, hostSurfaceOf } from './i18n'
 import { apiJson, skillsApi, skillsRouteMissing } from './api'
-import { formatSize, noticeNode, Btn } from './ui'
+import { formatSize, noticeNode, Btn, type Notice } from './ui'
 
 // 遗留 h() 调用，逐步改写为 JSX
 const h = React.createElement
@@ -11,16 +11,39 @@ const h = React.createElement
 const ROLE_ORDER = ["recon", "vuln-scan", "exploit", "internal", "reverse", "dev", "plan"]
 const REVERSE_ID_RE = /reverse|frida|keygen|deobfusc|obfusc|env-patch|font-|protocol-signature|wasm|binary-protocol|traffic-capture|spa-data|anti-bot|captcha|crypto-ident|memory-rev|apk|dotnet|android|ios|miniprogram/
 
+/** 技能列表里的一条。字段随后端版本增删，除 id 外一律可选。 */
+export interface SkillEntry {
+  id: string
+  description?: string
+  role?: string
+  size?: number
+  valid?: boolean
+}
+
+/** skills status 响应。 */
+export interface SkillsStatus {
+  ok?: boolean
+  error?: unknown
+  skills?: SkillEntry[]
+  plugin_version?: string
+  localVersion?: string
+  imported?: unknown[]
+  description?: unknown
+  content?: unknown
+}
+
 /** 判定条目所属分组。 */
-export function groupOf(item) {
-  if (REVERSE_ID_RE.test(String((item && item.id) || ""))) return "reverse"
-  const role = String((item && item.role) || "")
+export function groupOf(item: unknown): string {
+  const entry = item as { id?: unknown; role?: unknown } | null | undefined
+  if (REVERSE_ID_RE.test(String((entry && entry.id) || ""))) return "reverse"
+  const role = String((entry && entry.role) || "")
   return ROLE_ORDER.includes(role) ? role : "dev"
 }
 
-export function skillUiAllowed(d) {
+export function skillUiAllowed(d: unknown): boolean {
 			if (!d) return false;
-			const ver = String(d.plugin_version || d.localVersion || "").replace(/^v/i, "");
+			const info = d as { plugin_version?: unknown; localVersion?: unknown };
+			const ver = String(info.plugin_version || info.localVersion || "").replace(/^v/i, "");
 			if (/^1\.1\.11(?:-|$)/.test(ver)) return false;
 			const parts = ver.match(/^(\d+)\.(\d+)\.(\d+)/);
 			if (!parts) return false;
@@ -35,14 +58,14 @@ export function SkillsSection() {
 			const tRef = useRef(t);
 			tRef.current = t;
 			const [onBeta, setOnBeta] = useState(false);
-			const [st, setSt] = useState(null);
-			const [editId, setEditId] = useState(null);
+			const [st, setSt] = useState<SkillsStatus | null>(null);
+			const [editId, setEditId] = useState<string | null>(null);
 			const [editDesc, setEditDesc] = useState("");
 			const [content, setContent] = useState("");
 			const [busy, setBusy] = useState(false);
-			const [notice, setNotice] = useState({ kind: "idle", text: "" });
-			const zipRef = useRef(null);
-			const folderRef = useRef(null);
+			const [notice, setNotice] = useState<Notice>({ kind: "idle", text: "" });
+			const zipRef = useRef<HTMLInputElement | null>(null);
+			const folderRef = useRef<HTMLInputElement | null>(null);
 			// 技能多起来后靠搜索定位，避免一屏几十项滚动
 			const [q, setQ] = useState("");
 			// 角色筛选：空串表示全部
@@ -50,18 +73,18 @@ export function SkillsSection() {
 
 			const loadStatus = useCallback(() => {
 				const tr = tRef.current;
-				const fail = (e) => {
+				const fail = (e: unknown) => {
 					setSt({ ok: false, skills: [] });
 					setNotice({
 						kind: "error",
-						text: skillsRouteMissing(e) ? tr("err.skills.needRestart") : tr("err.skills", { error: (e && e.message) || e || "bad response" }),
+						text: skillsRouteMissing(e) ? tr("err.skills.needRestart") : tr("err.skills", { error: e instanceof Error ? e.message : String(e || "bad response") }),
 					});
 				};
-				const apply = (d) => {
+				const apply = (d: SkillsStatus) => {
 					if (d && d.ok) setSt({ ok: true, skills: d.skills || [] });
 					else fail({ message: (d && d.error) || "bad response" });
 				};
-				apiJson("/dsh-purge/status")
+				apiJson<SkillsStatus>("/dsh-purge/status")
 					.then((d) => {
 						const allowed = skillUiAllowed(d);
 						setOnBeta(allowed);
@@ -73,7 +96,7 @@ export function SkillsSection() {
 							apply({ ok: true, skills: d.skills });
 							return;
 						}
-						skillsApi("status").then(apply).catch(fail);
+						skillsApi<SkillsStatus>("status").then(apply).catch(fail);
 					})
 					.catch(() => {
 						setOnBeta(false);
@@ -83,37 +106,37 @@ export function SkillsSection() {
 
 			useEffect(() => { loadStatus(); }, [loadStatus]);
 
-			const doPost = useCallback((action, payload, after) => {
+			const doPost = useCallback((action: string, payload?: Record<string, unknown>, after?: (d: SkillsStatus) => void) => {
 				setBusy(true);
 				setNotice({ kind: "idle", text: "" });
-				skillsApi(action, payload)
+				skillsApi<SkillsStatus>(action, payload)
 					.then((d) => {
 						if (d && d.ok) {
 							setNotice({ kind: "ok", text: t("ok.done") });
 							loadStatus();
 							if (after) after(d);
 						} else {
-							setNotice({ kind: "error", text: t("err.action", { error: (d && d.error) || "" }) });
+							setNotice({ kind: "error", text: t("err.action", { error: String((d && d.error) || "") }) });
 						}
 					})
-					.catch((e) => setNotice({
+					.catch((e: unknown) => setNotice({
 						kind: "error",
-						text: skillsRouteMissing(e) ? t("err.skills.needRestart") : t("err.action", { error: e.message }),
+						text: skillsRouteMissing(e) ? t("err.skills.needRestart") : t("err.action", { error: e instanceof Error ? e.message : String(e) }),
 					}))
 					.finally(() => setBusy(false));
 			}, [loadStatus, t]);
 
-			const openSkill = useCallback((id) => {
+			const openSkill = useCallback((id: string) => {
 				setBusy(true);
-				skillsApi("read", { id: id })
+				skillsApi<SkillsStatus>("read", { id: id })
 					.then((d) => {
 						if (d.ok) {
 							setEditId(id);
-							setEditDesc(d.description || "");
+							setEditDesc(String(d.description || ""));
 							setContent(typeof d.content === "string" ? d.content : "");
-						} else setNotice({ kind: "error", text: t("err.read", { error: d.error || "" }) });
+						} else setNotice({ kind: "error", text: t("err.read", { error: String(d.error || "") }) });
 					})
-					.catch((e) => setNotice({ kind: "error", text: t("err.read", { error: e.message }) }))
+					.catch((e: unknown) => setNotice({ kind: "error", text: t("err.read", { error: e instanceof Error ? e.message : String(e) }) }))
 					.finally(() => setBusy(false));
 			}, [t]);
 
@@ -123,7 +146,7 @@ export function SkillsSection() {
 				setContent("");
 			};
 
-			const readAsBase64 = (file) => new Promise((resolve, reject) => {
+			const readAsBase64 = (file: File): Promise<string> => new Promise<string>((resolve, reject) => {
 				const reader = new FileReader();
 				reader.onload = () => {
 					const text = String(reader.result || "");
@@ -134,7 +157,7 @@ export function SkillsSection() {
 				reader.readAsDataURL(file);
 			});
 
-			const importZip = (file) => {
+			const importZip = (file: File | null | undefined) => {
 				if (!file) {
 					setNotice({ kind: "error", text: t("need.import") });
 					return;
@@ -142,20 +165,20 @@ export function SkillsSection() {
 				setBusy(true);
 				setNotice({ kind: "ok", text: t("skills.importing") });
 				readAsBase64(file)
-					.then((data) => skillsApi("import", { data, name: file.name }))
+					.then((data) => skillsApi<SkillsStatus>("import", { data, name: file.name }))
 					.then((d) => {
-						if (!d || !d.ok) throw new Error((d && d.error) || "");
-						setNotice({ kind: "ok", text: t("saved.import", { count: (d.imported || []).length || 1 }) });
+						if (!d || !d.ok) throw new Error(String((d && d.error) || ""));
+						setNotice({ kind: "ok", text: t("saved.import", { count: String((d.imported || []).length || 1) }) });
 						loadStatus();
 					})
-					.catch((e) => setNotice({
+					.catch((e: unknown) => setNotice({
 						kind: "error",
-						text: skillsRouteMissing(e) ? t("err.skills.needRestart") : t("err.action", { error: e.message }),
+						text: skillsRouteMissing(e) ? t("err.skills.needRestart") : t("err.action", { error: e instanceof Error ? e.message : String(e) }),
 					}))
 					.finally(() => setBusy(false));
 			};
 
-			const keepFolderFile = (file) => {
+			const keepFolderFile = (file: File): boolean => {
 				const rel = String(file.webkitRelativePath || file.name || "").replace(/\\/g, "/");
 				if (!rel || rel.includes("..")) return false;
 				if (/(^|\/)(node_modules|\.git|__MACOSX|\.system)(\/|$)/i.test(rel)) return false;
@@ -163,7 +186,7 @@ export function SkillsSection() {
 				return true;
 			};
 
-			const importFolder = (list) => {
+			const importFolder = (list: FileList | File[] | null | undefined) => {
 				const files = Array.from(list || []).filter(keepFolderFile);
 				if (!files.length) {
 					setNotice({ kind: "error", text: t("err.import.folder") });
@@ -176,18 +199,18 @@ export function SkillsSection() {
 					content,
 					encoding: "base64",
 				}))))
-					.then((payload) => skillsApi("import", {
+					.then((payload) => skillsApi<SkillsStatus>("import", {
 						files: payload,
 						name: String(payload[0] && payload[0].path || "").split("/")[0],
 					}))
 					.then((d) => {
-						if (!d || !d.ok) throw new Error((d && d.error) || "");
-						setNotice({ kind: "ok", text: t("saved.import", { count: (d.imported || []).length || 1 }) });
+						if (!d || !d.ok) throw new Error(String((d && d.error) || ""));
+						setNotice({ kind: "ok", text: t("saved.import", { count: String((d.imported || []).length || 1) }) });
 						loadStatus();
 					})
-					.catch((e) => setNotice({
+					.catch((e: unknown) => setNotice({
 						kind: "error",
-						text: skillsRouteMissing(e) ? t("err.skills.needRestart") : t("err.action", { error: e.message }),
+						text: skillsRouteMissing(e) ? t("err.skills.needRestart") : t("err.action", { error: e instanceof Error ? e.message : String(e) }),
 					}))
 					.finally(() => setBusy(false));
 			};
@@ -203,21 +226,21 @@ export function SkillsSection() {
 			const shown = roleFilter ? searched.filter((it) => groupOf(it) === roleFilter) : searched;
 
 			// 分桶：固定顺序，空组不渲染
-			const buckets = new Map();
+			const buckets = new Map<string, SkillEntry[]>();
 			for (const it of shown) {
 				const g = groupOf(it);
 				if (!buckets.has(g)) buckets.set(g, []);
-				buckets.get(g).push(it);
+				buckets.get(g)!.push(it);
 			}
 			// chips 计数基于搜索结果，不受当前筛选影响
-			const chipCount = new Map();
+			const chipCount = new Map<string, number>();
 			for (const it of searched) {
 				const g = groupOf(it);
 				chipCount.set(g, (chipCount.get(g) || 0) + 1);
 			}
 			const groups = ROLE_ORDER.filter((g) => buckets.has(g));
 
-			const renderItem = (item) => {
+			const renderItem = (item: SkillEntry) => {
 					const isEdit = item.id === editId;
 					return h("div", {
 						key: item.id,
@@ -226,7 +249,7 @@ export function SkillsSection() {
 						role: "button",
 						tabIndex: 0,
 						onClick: () => openSkill(item.id),
-						onKeyDown: (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openSkill(item.id); } },
+						onKeyDown: (e: React.KeyboardEvent) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openSkill(item.id); } },
 					},
 						h("div", { className: "dshp-rule-main" },
 							h("span", { className: "dshp-rule-name" },
@@ -243,7 +266,7 @@ export function SkillsSection() {
 								tiny: true,
 								kind: "danger",
 								disabled: busy,
-								onClick: (e) => {
+								onClick: (e: React.MouseEvent) => {
 									e.stopPropagation();
 									if (!window.confirm(t("confirm.delete.skill", { id: item.id }))) return;
 									if (editId === item.id) clearEditor();
@@ -265,9 +288,9 @@ export function SkillsSection() {
 				list = groups.map((g) => h(React.Fragment, { key: g },
 					h("div", { className: "dshp-group-h", "data-role": g },
 						t("skills.role." + g),
-						h("em", null, buckets.get(g).length),
+						h("em", null, buckets.get(g)!.length),
 					),
-					buckets.get(g).map(renderItem),
+					buckets.get(g)!.map(renderItem),
 				));
 			}
 
@@ -282,7 +305,7 @@ export function SkillsSection() {
 						placeholder: t("skills.search.placeholder"),
 						"aria-label": t("skills.search.placeholder"),
 						value: q,
-						onChange: (e) => setQ(e.target.value),
+						onChange: (e: React.ChangeEvent<HTMLInputElement>) => setQ(e.target.value),
 					}),
 					h("em", null, shown.length + " / " + all.length),
 				),
@@ -312,14 +335,14 @@ export function SkillsSection() {
 									type: "file",
 									accept: ".zip,.tgz,.tar.gz,.tar,.skill",
 									style: { display: "none" },
-									onChange: (e) => {
+									onChange: (e: React.ChangeEvent<HTMLInputElement>) => {
 										const file = e.target.files && e.target.files[0];
 										e.target.value = "";
 										importZip(file);
 									},
 								}),
 								h("input", {
-									ref: (el) => {
+									ref: (el: HTMLInputElement | null) => {
 										folderRef.current = el;
 										if (!el) return;
 										el.setAttribute("webkitdirectory", "");
@@ -329,7 +352,7 @@ export function SkillsSection() {
 									type: "file",
 									multiple: true,
 									style: { display: "none" },
-									onChange: (e) => {
+									onChange: (e: React.ChangeEvent<HTMLInputElement>) => {
 										const files = Array.from((e.target && e.target.files) || []);
 										e.target.value = "";
 										importFolder(files);
@@ -356,14 +379,14 @@ export function SkillsSection() {
 									className: "dshp-field",
 									placeholder: t("ph.skill.desc"),
 									value: editDesc,
-									onChange: (e) => setEditDesc(e.target.value),
+									onChange: (e: React.ChangeEvent<HTMLInputElement>) => setEditDesc(e.target.value),
 								}),
 							),
 							h("textarea", {
 								key: "body",
 								className: "dshp-area",
 								value: content,
-								onChange: (e) => setContent(e.target.value),
+								onChange: (e: React.ChangeEvent<HTMLTextAreaElement>) => setContent(e.target.value),
 								spellCheck: false,
 								placeholder: "",
 							}),

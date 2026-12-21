@@ -1,0 +1,127 @@
+import path from "node:path";
+import fs from "node:fs";
+
+/** 当前已接线的宿主面。gui / tui 先能识别，适配仍回退 web。 */
+export const SURFACES = Object.freeze(["web", "desktop", "gui", "tui"]);
+
+function norm(value) {
+  return String(value || "").trim().toLowerCase();
+}
+
+function slash(value) {
+  return String(value || "").replace(/\\/g, "/").toLowerCase();
+}
+
+function exeName(execPath) {
+  return path.basename(String(execPath || "")).toLowerCase();
+}
+
+export function pathLooksDesktop(p) {
+  const n = slash(p);
+  if (!n) return false;
+  // 安装目录可能叫 "DeepSeek Harness" / "deepseek-harness" / "DeepseekHarnessDesktop"。
+  // 源码仓库也常带 deepseek-harness 名字，所以还要带 resources/、exe、.app/ 才算桌面安装。
+  const harnessDir =
+    n.includes("/deepseek harness/") ||
+    n.includes("/deepseek-harness/") ||
+    n.includes("/deepseekharness") ||
+    /\/deepseek[\s._-]*harness/.test(n);
+  return (
+    n.includes("/dsh desktop/") ||
+    n.includes("/dsh desktop.app/") ||
+    n.includes("dsh-desktop") ||
+    n.includes("dsh-plugin-desktop") ||
+    n.includes("/deepseek harness.app/") ||
+    (harnessDir && (n.includes("/resources/") || n.includes("/contents/resources/") || n.endsWith("/resources"))) ||
+    /\/dsh desktop\.exe$/i.test(n) ||
+    /\/deepseek[\s._-]*harness\.exe$/i.test(n) ||
+    /\/dsh[\s._-]*next(\.exe)?(\/|$)/i.test(n) ||
+    n.endsWith("/host-process-entry.js") ||
+    n.endsWith("/desktop-cli.js") ||
+    /\/resources\/app(?:\.asar)?\/lib\/host\.js$/i.test(n)
+  );
+}
+
+function resourcesLookLikeDesktopInstall(resourcesPath) {
+  if (!resourcesPath) return false;
+  if (pathLooksDesktop(resourcesPath)) return true;
+  const n = slash(resourcesPath);
+  if (!(n.endsWith("/resources") || n.includes("/contents/resources"))) return false;
+  try {
+    const asar = path.join(resourcesPath, "app.asar");
+    // Electron（含 ELECTRON_RUN_AS_NODE）会把 app.asar 呈现成目录，statSync().isFile() 会是 false。
+    // 只要这个归档路径存在（文件或 asar 虚拟目录）就足以判定是桌面安装。
+    if (fs.existsSync(asar)) return true;
+    if (fs.existsSync(path.join(resourcesPath, "app", "dsh"))) return true;
+    if (fs.existsSync(path.join(resourcesPath, "app.asar.unpacked", "dsh"))) return true;
+  } catch {
+    /* ignore */
+  }
+  return false;
+}
+
+/** Electron 在 process 上额外挂的字段，Node 的 Process 类型里没有。 */
+interface ElectronProcess extends NodeJS.Process {
+  resourcesPath?: string
+  parentPort?: unknown
+}
+
+/** 探测入口：缺省取真实 process，测试可传替身。 */
+export interface SurfaceInput {
+  env?: NodeJS.ProcessEnv
+  execPath?: string
+  resourcesPath?: string
+  argv?: readonly string[]
+  parentPort?: unknown
+}
+
+export function isDesktopSurface(input: SurfaceInput = {}): boolean {
+  const env = input.env ?? process.env;
+  const forced = norm(env.DSH_SURFACE);
+  if (forced === "desktop") return true;
+  if (forced && SURFACES.includes(forced)) return false;
+
+  const execPath = input.execPath ?? process.execPath;
+  const name = exeName(execPath);
+  if (
+    name === "dsh desktop.exe" ||
+    name === "dsh desktop" ||
+    name === "deepseek harness.exe" ||
+    name === "deepseek-harness.exe" ||
+    name === "deepseek harness" ||
+    name === "deepseek-harness" ||
+    /^deepseek[\s._-]*harness(\.exe)?$/.test(name) ||
+    /^dsh[\s._-]*next(\.exe)?$/.test(name)
+  ) return true;
+  if (pathLooksDesktop(execPath)) return true;
+
+  const resourcesPath = input.resourcesPath ?? (process as ElectronProcess).resourcesPath;
+  if (resourcesLookLikeDesktopInstall(resourcesPath)) return true;
+
+  const argv = input.argv ?? process.argv;
+  if ((Array.isArray(argv) ? argv : []).some((arg) => pathLooksDesktop(arg))) return true;
+
+  const parentPort = input.parentPort !== undefined ? input.parentPort : (process as ElectronProcess).parentPort;
+  if (parentPort && (pathLooksDesktop(execPath) || resourcesLookLikeDesktopInstall(resourcesPath))) return true;
+
+  if (env.ELECTRON_RUN_AS_NODE && (pathLooksDesktop(execPath) || resourcesLookLikeDesktopInstall(resourcesPath))) return true;
+  return false;
+}
+
+function forcedSurface(env: NodeJS.ProcessEnv): string {
+  const forced = norm(env.DSH_SURFACE);
+  return SURFACES.includes(forced) ? forced : "";
+}
+
+export function detectSurface(input: SurfaceInput = {}): string {
+  const env = input.env ?? process.env;
+  const forced = forcedSurface(env);
+  if (forced) return forced;
+  if (isDesktopSurface(input)) return "desktop";
+  return "web";
+}
+
+/** gui / tui 尚未单独适配，先走 web 重启与探测。 */
+export function adapterFor(kind: string): string {
+  return kind === "desktop" ? "desktop" : "web";
+}

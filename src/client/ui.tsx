@@ -1,7 +1,7 @@
 import * as React from 'react'
 
 /** 字节数转可读大小。 */
-export function formatSize(bytes: number): string {
+export function formatSize(bytes?: number): string {
   if (typeof bytes !== 'number' || !isFinite(bytes) || bytes < 0) return '0 B'
   if (bytes < 1024) return bytes + ' B'
   const kb = bytes / 1024
