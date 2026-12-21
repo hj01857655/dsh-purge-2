@@ -2017,6 +2017,36 @@ function installWebServer(ctx, _cfg) {
           response.end();
         },
       }, "dsh-purge: hooks-deny");
+      // 自动继续/重试的行为开关。面板的 ContinueRetrySection 读写这一对。
+      // 之前只有进程内 loadSettings，没有 HTTP 出口，面板那段 UI 因此被注释掉了。
+      registerPluginRoute({
+        kind: "exact",
+        path: "/dsh-purge/continue/settings",
+        handler: async (request, response) => {
+          if (request.method === "GET") {
+            try {
+              const home = core.findDshHome();
+              const saved = continueRetry.loadSettings(home);
+              sendJson(response, 200, { ok: true, ...continueRetry.mergeConfig({}, saved) });
+            } catch (e) {
+              sendJson(response, 500, { ok: false, error: String(e) });
+            }
+            return;
+          }
+          if (request.method === "POST") {
+            try {
+              const body = await readJsonBody(request);
+              const result = continueRetry.saveSettings(core.findDshHome(), body || {});
+              sendJson(response, result.ok ? 200 : 500, result);
+            } catch (e) {
+              sendJson(response, 500, { ok: false, error: String(e) });
+            }
+            return;
+          }
+          response.writeHead(405, { allow: "GET, POST" });
+          response.end();
+        },
+      }, "dsh-purge: continue settings");
       registerPluginRoute({
         kind: "exact",
         path: "/dsh-purge/last-user",

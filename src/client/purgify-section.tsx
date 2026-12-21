@@ -12,7 +12,7 @@ import { shimKind, noticeNode, Btn } from './ui.tsx'
 import { patchRowsOf, tallyPatches } from './rows.ts'
 import { listedCeiling, keepListedVersion, preferListed, versionChoiceLabel } from './version.ts'
 import { restartDsh, detectHostTheme } from './restart.ts'
-import { PatchGroups, HooksDenySection, RestartAsk } from './purgify-parts.tsx'
+import { PatchGroups, HooksDenySection, ContinueRetrySection, RestartAsk } from './purgify-parts.tsx'
 import { publishPurgeStatus } from './purge-status.ts'
 
 const h = React.createElement
@@ -691,7 +691,7 @@ export function PurgifySection({ tab: secTab = "status" }) {
 				restartDsh(setNotice, function () {}, t, hostSurface);
 			},
 		}) : null,
-		// h(ContinueRetrySection, null),
+			h(ContinueRetrySection, null),
 		(secTab === "prompt" ? h("div", { className: "dshp-sub" },
 			h("h4", null, t("override.title")),
 			h("div", { className: "dshp-row", style: { margin: 0 } },
