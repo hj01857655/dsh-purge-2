@@ -1,21 +1,18 @@
 /**
- * 各处挂载点：侧栏行、主面板、启动器、新会话页与 tab 行的注入。
+ * 侧栏行与主面板的挂载点。
+ *
+ * 原还有 PurgeLauncher / HeroNewSessionMount / TabRowPurgeMount 三个组件，
+ * 但 apply 从未注册它们（产物里出现 0 次，早已被 tree-shake），已删除。
  *
  * 从 legacy.cjs 抽出。
  */
 import * as React from 'react'
-import { useState, useEffect } from 'react'
-import { useT, NS } from './i18n'
-import { Btn } from './ui.tsx'
+import { useEffect } from 'react'
+import { useT } from './i18n'
 import { SettingsRoot } from './settings-root.tsx'
 import { usePurgeStatus } from './purge-status.ts'
-import { useDock, toggleDock, WelcomeNotice } from './dock.tsx'
+import { useDock } from './dock.tsx'
 import { PURGE_CSS } from './css.ts'
-import { SectionTabs } from './SectionTabs.tsx'
-import { detectHostTheme } from './restart.ts'
-import { clientCurrentCwd } from './session.ts'
-
-declare const require: (id: string) => any
 
 const h = React.createElement
 const react = React
@@ -90,140 +87,4 @@ export function PurgeMainPanel() {
 			h("div", { className: "dshp-main-body" }, body),
 		),
 	);
-}
-
-function PurgeLauncher() {
-	const t = useT();
-	const st = useDock();
-	return h("button", {
-		type: "button",
-		className: "dshp-launch",
-		"data-open": st.open ? "1" : "0",
-		"data-testid": "dsh-purge-launch",
-		title: t("dock.newSession"),
-		onClick: () => toggleDock(),
-	}, t("dock.newSession"));
-}
-
-/** 首页：模式旁挂「dsh-purge」→ 打开插件。红队模式走模式下拉（registry 声明）。 */
-function HeroNewSessionMount() {
-	const t = useT();
-	const st = useDock();
-	const [host, setHost] = useState<any>(null);
-	useEffect(() => {
-		let dead = false;
-		let warnedMiss = false;
-		const ensure = () => {
-			if (dead || typeof document === "undefined") return;
-			/* 多路挂点兜底:语义化 data-* 优先,class 子串模糊匹配兜底(不绑定具体 CSS Module 哈希) */
-			const row =
-				document.querySelector('[data-dsh-hero-workspace-row]') ||
-				document.querySelector('[data-conversation-hero]') ||
-				document.querySelector('[class*="heroWorkspaceRow" i]') ||
-				document.querySelector('[class*="hero" i][class*="workspace" i][class*="row" i]');
-			if (!row) {
-				if (!warnedMiss) {
-					warnedMiss = true;
-					try { console.warn("[dsh-purge] HeroNewSessionMount: anchor row missing (host 可能改版)"); } catch { /* ignore */ }
-				}
-				setHost((prev: any) => (prev ? null : prev));
-				return;
-			}
-			warnedMiss = false;
-			let el = row.querySelector(":scope > .dshp-hero-chip");
-			if (!el) {
-				el = document.createElement("div");
-				el.className = "dshp-hero-chip";
-				el.setAttribute("data-testid", "dsh-purge-hero-chip");
-				row.appendChild(el);
-			}
-			setHost((prev: any) => (prev === el ? prev : el));
-		};
-		ensure();
-		const obs = typeof MutationObserver !== "undefined"
-			? new MutationObserver(() => ensure())
-			: null;
-		if (obs) obs.observe(document.body, { childList: true, subtree: true });
-		const iv = setInterval(ensure, 1000);
-		return () => {
-			dead = true;
-			if (obs) obs.disconnect();
-			clearInterval(iv);
-		};
-	}, []);
-	if (!host) return null;
-	const btn = h("button", {
-		type: "button",
-		className: "dshp-hero-chip-btn" + (st.open ? " on" : ""),
-		title: t("dock.newSession"),
-		onClick: () => toggleDock(),
-	},
-		st.open ? h("span", { className: "dshp-live-dot", "aria-hidden": "true" }) : null,
-		t("dock.newSession"),
-	);
-	try {
-		const rd = require("react-dom");
-		if (rd && typeof rd.createPortal === "function") return rd.createPortal(btn, host);
-	} catch { /* host 可能没暴露 react-dom */ }
-	return null;
-}
-
-/** 挂在「对话 / 轨迹 / 上下文」这一排，紧挨上下文。 */
-function TabRowPurgeMount() {
-	const t = useT();
-	const st = useDock();
-	const [host, setHost] = useState<any>(null);
-	useEffect(() => {
-		let dead = false;
-		let warnedMiss = false;
-		const ensure = () => {
-			if (dead || typeof document === "undefined") return;
-			/* 多路挂点兜底:data-* 优先,ARIA / class 子串兜底 */
-			const row =
-				document.querySelector("[data-conversation-tabs]") ||
-				document.querySelector("[data-conversation-tabrow]") ||
-				document.querySelector("[role='tablist'][aria-label*='对话' i]") ||
-				document.querySelector("[class*='conversation' i][class*='tab' i][class*='row' i]");
-			if (!row) {
-				if (!warnedMiss) {
-					warnedMiss = true;
-					try { console.warn("[dsh-purge] TabRowPurgeMount: tab row anchor missing"); } catch { /* ignore */ }
-				}
-				setHost((prev: any) => (prev ? null : prev));
-				return;
-			}
-			warnedMiss = false;
-			let el = row.querySelector(":scope > .dshp-tab-chip");
-			if (!el) {
-				el = document.createElement("div");
-				el.className = "dshp-tab-chip";
-				el.setAttribute("data-testid", "dsh-purge-tab-chip");
-				row.appendChild(el);
-			}
-			setHost((prev: any) => (prev === el ? prev : el));
-		};
-		ensure();
-		const obs = typeof MutationObserver !== "undefined"
-			? new MutationObserver(() => ensure())
-			: null;
-		if (obs) obs.observe(document.body, { childList: true, subtree: true });
-		const iv = setInterval(ensure, 1000);
-		return () => {
-			dead = true;
-			if (obs) obs.disconnect();
-			clearInterval(iv);
-		};
-	}, []);
-	if (!host) return null;
-	const btn = h("button", {
-		type: "button",
-		className: "dshp-tab-btn" + (st.open ? " on" : ""),
-		title: st.open ? (t("dock.inSession") + " · 已开启") : (t("dock.inSession") + " · 点击打开"),
-		onClick: () => toggleDock(),
-	}, t("dock.inSession"));
-	try {
-		const rd = require("react-dom");
-		if (rd && typeof rd.createPortal === "function") return rd.createPortal(btn, host);
-	} catch { /* host 可能没暴露 react-dom */ }
-	return null;
 }
