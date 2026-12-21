@@ -1,0 +1,7 @@
+{
+  "_note": "03 棘轮预算基线（见 docs/03-strict-types-plan.md §3.2）。两个数只许减少不许增加，每清理一批在同一提交里下调。",
+  "_baselineNote": "起始值 = 开 strict:true 那天的欠债：30 个文件待清、1702 个 strict 全套错误。已扣除 04 号文档删除的演练台死代码。strict 未开启时 scripts/ts-strict-budget.mjs 跳过检查。",
+  "_why1702": "不是 strictNullChecks 的 555：strict 全套含 noImplicitAny，71% 的错误是 TS7006 参数缺标注。两套开关的错误形态不叠加，详见 03 §2.1。",
+  "tsNocheckFiles": 30,
+  "strictErrors": 1702
+}

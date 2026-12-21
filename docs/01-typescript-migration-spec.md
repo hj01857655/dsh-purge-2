@@ -102,7 +102,7 @@ bin/ market/ test/                 # 保持 JS
    `table-key` → `table-read` → `power` → `asset-table` → `surface` → `capability-protocol` → `settle-policy` → `hooks-deny` → `zip-extract` → `child-process-hide` → `hide-console` → `net-scope` → `extract-asar` → `docs`（无）→ `rules` → `skills` → `identity` → `native-tool-compat` → `working-directory-compat` → `desktop` → `restart-desktop` → `restart-web` → `continue-retry` → `reapply` → `reapply-cli` → `rewind` → `drill-grant` → `official-update` → `uninstall` → `uninstall-restart` → `update` → `core` → `host` → `host-clean` → `web` → `phase1-keep` → **`index`**。
    实际顺序以 `rg "^import .* from \"\\./" lib/*.js` 的依赖图为准，被依赖的先迁。
 3. 每个文件：先原样改名 `.ts` 用 `// @ts-nocheck` 过渡 → 补 import 类型/参数类型 → 删 `@ts-nocheck` → `typecheck` 绿。**不允许把 `any` 当终点**；对外导出的函数/常量必须显式类型或在 `types/` 有声明。
-4. 全部迁完后：`tsconfig.json` 去掉 `allowJs`，`exactOptionalPropertyTypes: true` 逐项开（可先 `false`、P3 再开）。
+4. 全部迁完后：`tsconfig.json` 去掉 `allowJs`（已在 P3 完成）。`exactOptionalPropertyTypes` 及全部 strict 子项不在 01 开启，移交 `03-strict-types-plan.md`。
 
 ### P2 `lib/redteam/*.js` → `src/redteam/*.ts`
 
@@ -110,11 +110,17 @@ bin/ market/ test/                 # 保持 JS
 2. `store-core.js` 346KB、`tools.js` 127KB 是两个大头：按导出函数分组改，改完一组跑一次 `tsc --noEmit`；可接受文件内多个 `unknown` 断言，不接受整文件 `any`。
 3. `lib/redteam/client.js`（282KB 手写 bundle）**不迁成 .ts**：见 §5.3。
 
-### P3 类型收口与门禁固化
+### P3 类型收口与门禁固化（分阶段，不在本轮阻塞）
 
-- 开 `exactOptionalPropertyTypes: true`、`noUnusedLocals`、`noUnusedParameters`（参照 context-memory）。
-- 加 `check:generated`；`lib/` 所有生成文件带 `@generated` banner。
-- 全量 `npm run typecheck && npm test` 绿，`git diff --exit-code -- lib/` 干净。
+**P3 不在 01 迁移轮次内完成 `strict`**：`strict` 全套 1702 个错误（手写 JS 转 TS 的历史债；已扣除 04 号文档删掉的演练台死代码，此前是 2804），属于第二阶段。本轮只做语言迁移（`strict:false` + `allowJs:false` + 全量 `.ts`）并固化门禁；strict 收口拆成独立的 `03-strict-types-plan.md`，策略：
+
+1. **先只开 `strictNullChecks`**（`exactOptionalPropertyTypes` 依赖它，其他 strict 子项后置）。先按文件/错误码统计：
+   `npx tsc -p tsconfig.json --noEmit --strictNullChecks true 2>&1 | rg -o "error TS\d+" | sort | uniq -c | sort -rn`，按文件聚合看是否集中在大头（`core.ts`/`desktop.ts`/`redteam/store-core.ts` 等）。
+2. **棘轮（ratchet）**：`tsconfig.json` 开 `strict: true` 后，未清理的大文件顶部加 `// @ts-nocheck`；CI 脚本统计 `@ts-nocheck` 文件数作为预算，**只许减少不许增加**，每清一个文件删一个 nocheck。
+3. 按模式修而非逐个看：导出函数显式返回类型；`JSON.parse` 结果 `unknown` + 窄化，不写 `any`；`find/indexOf` 等用 `?.`/显式判空；确属不变式处用 `!` 并写一行注释。禁止用 `as any` 平事。
+4. 最后再开 `exactOptionalPropertyTypes`：错误形态多为可选属性赋 `undefined`，参照 context-memory 用 `...(x === undefined ? {} : { x })` 收口。
+
+本轮（01）仍要求：`allowJs: false`、`src/` 无 `.js` 手写源码、加 `check:generated`；`lib/` 所有生成文件带 `@generated` banner；`npm run typecheck && npm test` 绿，`git diff --exit-code -- lib/` 干净。`exactOptionalPropertyTypes` 与 `noUnusedLocals`/`noUnusedParameters` 放到 03。
 
 ## 4. 客户端 `legacy.cjs` 拆除（P4）
 
@@ -166,7 +172,7 @@ bin/ market/ test/                 # 保持 JS
 - [x] `npm run typecheck` 0 error（host + client 两个 tsconfig）
 - [x] `node --test test/*.test.js` 19 pass / 0 fail（与迁移前一致，未改断言）
 - [x] `npm run build` 产出 `lib/` 共 53 个 `.js`（36 顶层 + 17 redteam），与 `src/` 一一对应
-- [x] `src/` 内无 `@ts-nocheck` 残留（`rg` 计数 0）
+- [x] `src/` 内无 `@ts-nocheck` 残留（`rg` 计数 0）——本轮语言迁移保持此状态；P3 strict 收口（03 号文档）如引入 `@ts-nocheck` 预算只算在 03
 - [x] `package.json` 的 `main`/`exports`/`bin`/`dsh`/`files` 与迁移前逐字一致；只新增 `scripts`、`devDependencies`、`allowScripts`
 - [x] `cordis.patch.yml`、`install.ps1`/`install.sh`/`check.ps1` 无改动（`git status` 为空）
 - [x] 全量产物 `node --check` 通过；`lib/index.js` 与 `lib/redteam/store.js`、`lib/redteam/store-core.js` 可正常 import
@@ -183,9 +189,9 @@ bin/ market/ test/                 # 保持 JS
 
 ### 未达成 / 待办
 
-- [ ] `src/` 下仍有 `src/asset-table.js`：`embed-default-prompt.mjs` 的生成物，非手写，故意保留
+- [x] `src/asset-table.js` 已转 `src/asset-table.ts`（commit `3bb5d34`；`embed-default-prompt.mjs` 现在直接生成 `.ts` 真源，`lib/asset-table.js` 为 tsc 产物）
 - [ ] 运行时等价真机手测：需重启 dsh 后验面板五个 tab、补丁应用/还原、规则集、技能页、自动继续设置（我方未执行重启）
-- [ ] `exactOptionalPropertyTypes` 未开，前置需 `strictNullChecks`（1501 个错误），已记录在下方 P3 段
+- [ ] **不属本轮**：`strict` / `strictNullChecks` / `exactOptionalPropertyTypes` 全部移交 [03-strict-types-plan.md](03-strict-types-plan.md)。实测 `strict` 全套 **1702** 个错误（不是 555——那只是 `strictNullChecks` 单开；也不是 2804——那是 04 删演练台之前的数），按棘轮方案分 7 批清理。
 
 ### 迁移过程中顺带修掉的功能缺陷（不是类型问题，是真实 bug）
 
@@ -222,24 +228,40 @@ bin/ market/ test/                 # 保持 JS
 | `@generated` banner | **已完成** | `scripts/add-generated-banner.mjs`；53 个产物首行带标记，幂等（重跑「新增 0，已存在 53」） |
 | `check:generated` | **已完成** | `scripts/check-generated.mjs`；重跑 build 后用 `git status --porcelain -- lib/` 判定，不一致退 1 并列出待提交产物 |
 | 构建确定性 | **已验证** | 连续三次 `npm run build`，`lib/` 53 个文件 SHA-256 完全一致（`bf954c6c…`）→ 提交后 `check:generated` 必为绿 |
-| `exactOptionalPropertyTypes` | **未开，需前置 `strictNullChecks`** | 见下 |
+| `allowJs: false` | **已开** | 见下 §「allowJs 收口」 |
+| `strict` / `strictNullChecks` / `exactOptionalPropertyTypes` | **本轮不开**，移交 `03-strict-types-plan.md` | 见 §P3.1 |
 
-**关于 `exactOptionalPropertyTypes`（P3 唯一未达成项）**
+### P3.1 strict 相关开关不在本轮（2026-12-21 决定）
 
-实测：单写 `exactOptionalPropertyTypes: true` 会直接报配置错误 `TS5052: Option 'exactOptionalPropertyTypes' cannot be specified without specifying option 'strictNullChecks'`——此前的「1 个错误」是这条配置错误，不是真实类型错误。当前 `strict: false`，故该开关是空转。
+本轮（01）只做语言迁移：`strict: false` + `allowJs: false` + `src/` 全量 `.ts` + 门禁固化。
+strict 收口整体移交 `03-strict-types-plan.md`，采用棘轮方案（`strict: true` + 未清文件 `@ts-nocheck` + 预算只减不增）。
 
-打开 `strictNullChecks` 的真实代价（实测，55 个文件）：
+**实测代价（本轮基线：`strict:false` + `allowJs:false`，60 个 .ts 文件）**
 
 | 配置 | 错误数 |
 | --- | --- |
-| 基线（当前） | 0 |
-| `strictNullChecks` | **1501** |
-| `strictNullChecks` + `exactOptionalPropertyTypes` | 1502 |
-| `strict`（全套，含 `strictFunctionTypes`/`strictPropertyInitialization` 等） | 2810 |
+| 本轮基线 | **0** |
+| `--strict` 全套（03 的工作量） | **1702** |
+| `--strictNullChecks` 单开 | 555 |
+| `--strictNullChecks --exactOptionalPropertyTypes` | 1502 |
 
-1501 个错误的分布（前 8）：`store-core.ts` 781、`core.ts` 154、`index.ts` 133、`skills.ts` 61、`tools.ts` 53、`ui.ts` 52、`desktop.ts` 33、`rules.ts` 27；错误码以 `TS2345`（684）、`TS2339`（499）、`TS18048`（145）、`TS2322`（110）为主。
+**关键：这三套数字不是叠加关系。** `strict` 全套里 71%（1216 个）是 `TS7006` 参数缺类型标注——`noImplicitAny` 的产物，`strictNullChecks` 单开时根本看不到。反过来单开 `strictNullChecks` 时的 `TS2345` 数量远超全套下的 35 个。
 
-结论：这一项不是「收口」，而是比 P1 更大的一轮（P1 前的迁移总量约 1000 个 error / 34 个文件）。已按决策记录待办，不在本轮擅自改动业务代码补 null 断言。
+**所以不能先修 `strictNullChecks` 再开全套**——那会把大量 `TS2345` 修完、开全套后作废。按 03 的做法：一次开 `strict: true` 到底，按 1702 的分布分批清。
+
+`exactOptionalPropertyTypes` 依赖 `strictNullChecks`（单独写报 `TS5052` 配置错误，开关空转），放在 03 的第 7 批收尾。
+
+### P3.2 allowJs 收口（本轮完成）
+
+`src/` 下最后一个 `.js` 是 `asset-table.js`（`embed-default-prompt.mjs` 的生成物）。处理：
+
+1. 先核实两处同名文件的关系：`src/asset-table.js` 与 `lib/asset-table.js` 归一空白后完全一致（18053 == 18053），即 `lib/` 那份已经是 tsc 产物，174 字节差异只是缩进 + banner，**不存在双份真源**。
+2. `git mv src/asset-table.js src/asset-table.ts`，头部加 `@generated` 说明。
+3. 修正 `scripts/embed-default-prompt.mjs` 的 dest：原本直接写 `lib/asset-table.js`，与 tsc 产物互相覆盖；改为生成 `src/asset-table.ts`，tsc 再编译到 `lib/`。
+4. `tsconfig.json`：`allowJs: true` + `checkJs: false` → `allowJs: false`。
+5. `check:generated` 去掉 `lib/asset-table.js` 的排除项——它现在由 tsc 从入库的 `src` 编译而来，产物可复现，应当纳入判定。
+
+结果：`src/` 下 `.js` 计数 0，`.ts` 共 60 个；`npm run typecheck` clean；两次构建 `lib/` 哈希一致。
 
 **P3 遗留的三处真实缺陷（迁移中暴露，按「不修旧 bug」原则未改代码，仅记录）**
 

@@ -44,7 +44,8 @@
     "test": "npm run build:host && node --test test/*.test.js",
     "build:market": "node scripts/build-market.mjs",
     "validate:market": "node market/validate.mjs market-dist/index.json",
-    "check:generated": "node scripts/check-generated.mjs"
+    "check:generated": "node scripts/check-generated.mjs",
+    "check:strict-budget": "node scripts/ts-strict-budget.mjs"
   },
   "license": "MIT",
   "keywords": [

@@ -587,10 +587,11 @@ export function PurgifySection({ tab: secTab = "status" }) {
 		);
 	};
 	return h("section", { className: "dshp-panel", "aria-label": t("purge.title") },
-		h("div", { className: "dshp-head" },
+		// 面板头（「补丁」标题 + 桌面端 surface 胶囊）只在状态页显示；提示词/服务器页各自有 h4 标题
+		(secTab === "status" ? h("div", { className: "dshp-head" },
 			h("h3", { className: "dshp-title" }, t("purge.title")),
 			h("span", { className: "dshp-pill" }, t("surface." + hostSurface)),
-		),
+		) : null),
 
 		// 总开关：最常用的操作，直接放在状态页顶部，不再单独占一个 tab
 		(secTab === "status" ? h("div", { className: "dshp-power is-inline" },
@@ -675,7 +676,8 @@ export function PurgifySection({ tab: secTab = "status" }) {
 				),
 			),
 		) : null,
-		h("p", { className: "dshp-hint", style: { margin: "8px 0 0", color: "var(--dshp-mute)", fontSize: 12 } }, t("apply.hint")),
+		// apply.hint 解释的是状态页的「应用/还原/卸载」按钮，其他 tab 不重复显示
+		(secTab === "status" ? h("p", { className: "dshp-hint", style: { margin: "8px 0 0", color: "var(--dshp-mute)", fontSize: 12 } }, t("apply.hint")) : null),
 		s && !s.ai_base ? h("p", { className: "dshp-hint", style: { margin: "8px 0 0", color: "var(--dshp-danger, #c44)", fontSize: 12 } }, hostText(t, "warn.noRoot", hostSurface)) : null,
 		s && s.ai_base && s.override_status === "missing" ? h("p", { className: "dshp-hint", style: { margin: "8px 0 0", color: "var(--dshp-mute)", fontSize: 12 } }, t("warn.noInject")) : null,
 		askRestart ? h(RestartAsk, {
@@ -691,7 +693,7 @@ export function PurgifySection({ tab: secTab = "status" }) {
 				restartDsh(setNotice, function () {}, t, hostSurface);
 			},
 		}) : null,
-			h(ContinueRetrySection, null),
+			(secTab === "status" ? h(ContinueRetrySection, null) : null),
 		(secTab === "prompt" ? h("div", { className: "dshp-sub" },
 			h("h4", null, t("override.title")),
 			h("div", { className: "dshp-row", style: { margin: 0 } },
