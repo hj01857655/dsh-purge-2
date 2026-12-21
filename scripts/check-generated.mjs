@@ -7,15 +7,16 @@
  * 用 git status 而不是 git diff：后者看不见未跟踪的新文件，而「新增了一个产物却没提交」
  * 正是这里最想抓到的情况。
  *
- * 排除 lib/asset-table.js：它由 lib/default-prompt-inject.md（本地私有、gitignore）生成，
- * 内容因机器而异，不该纳入「构建是否可复现」的判定。
+ * lib/asset-table.js 现在纳入判定：它由 tsc 从 src/asset-table.ts 编译而来，
+ * 而 src/asset-table.ts 是入库的源码真源，所以产物可复现。
+ * （早先它由 embed-prompt 直接写到 lib/，内容随本机私有 md 而变，那时才需要排除。）
  */
 import { execFileSync } from 'node:child_process'
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
-const EXCLUDE = ['lib/asset-table.js']
+const EXCLUDE = []
 
 function run(cmd, args) {
   return execFileSync(cmd, args, { cwd: root, encoding: 'utf8', shell: process.platform === 'win32' })
