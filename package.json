@@ -37,9 +37,15 @@
   ],
   "scripts": {
     "embed-prompt": "node scripts/embed-default-prompt.mjs",
+    "build:host": "tsc -p tsconfig.json",
     "build:client": "node scripts/build-src-client.mjs",
+    "build": "npm run build:host && npm run build:client && npm run build:banner",
+    "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.client.json",
+    "test": "npm run build:host && node --test test/*.test.js",
     "build:market": "node scripts/build-market.mjs",
-    "validate:market": "node market/validate.mjs market-dist/index.json"
+    "validate:market": "node market/validate.mjs market-dist/index.json",
+    "build:banner": "node scripts/add-generated-banner.mjs",
+    "check:generated": "node scripts/check-generated.mjs"
   },
   "license": "MIT",
   "keywords": [
@@ -127,5 +133,16 @@
     "name": "ZXEB",
     "url": "https://github.com/ZXEB"
   },
-  "dshTarget": "0.3.0-rc.4"
+  "dshTarget": "0.3.0-rc.4",
+  "devDependencies": {
+    "@types/node": "^22.20.8",
+    "@types/react": "^19.3.4",
+    "esbuild": "^0.28.2",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "typescript": "^5.9.3"
+  },
+  "allowScripts": {
+    "esbuild@0.28.2": true
+  }
 }
