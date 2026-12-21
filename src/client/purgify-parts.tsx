@@ -4,8 +4,8 @@
  * 从 legacy.cjs 抽出。
  */
 import * as React from 'react'
-import { useState, useEffect, useRef } from 'react'
-import { useT, NS, hostText } from './i18n'
+import { useState, useEffect } from 'react'
+import { useT } from './i18n'
 import { apiJson } from './api'
 import { noticeNode, Btn } from './ui.tsx'
 import { Pill, patchRowsOf, LAYER_GROUP, GROUP_ORDER, tallyPatches } from './rows.ts'

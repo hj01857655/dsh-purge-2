@@ -11,7 +11,6 @@ import { useEffect } from 'react'
 import { useT } from './i18n'
 import { SettingsRoot } from './settings-root.tsx'
 import { usePurgeStatus } from './purge-status.ts'
-import { useDock } from './dock.tsx'
 import { PURGE_CSS } from './css.ts'
 
 const h = React.createElement
@@ -28,7 +27,6 @@ export function PurgeSidebarRow() {
 // main keyed 面板：清洗主体（演练台已移除，不再有双 tab）。
 export function PurgeMainPanel() {
 	const t = useT();
-	const st = useDock();
 	const ps = usePurgeStatus();
 	useEffect(() => {
 		// 铺满：CSS 百分比链不可靠（宿主包装层不定高），JS 实测——向上找第一个有实际高度的祖先强设。

@@ -6,13 +6,13 @@
  */
 import * as React from 'react'
 import { useState, useEffect, useCallback, useRef } from 'react'
-import { useT, NS, hostText, hostSurfaceOf, clientGuessSurface } from './i18n'
-import { apiJson, apiUrl, apiTimeoutMs, promptBoxEmpty, responseNeedsPrompt, bothInjectEmpty } from './api'
+import { useT, hostText, hostSurfaceOf, clientGuessSurface } from './i18n'
+import { apiJson, promptBoxEmpty, responseNeedsPrompt, bothInjectEmpty } from './api'
 import { shimKind, noticeNode, Btn } from './ui.tsx'
-import { Pill, patchRowsOf, tallyPatches } from './rows.ts'
+import { patchRowsOf, tallyPatches } from './rows.ts'
 import { listedCeiling, keepListedVersion, preferListed, versionChoiceLabel } from './version.ts'
 import { restartDsh, detectHostTheme } from './restart.ts'
-import { PatchGroups, HooksDenySection, ContinueRetrySection, RestartAsk } from './purgify-parts.tsx'
+import { PatchGroups, HooksDenySection, RestartAsk } from './purgify-parts.tsx'
 import { publishPurgeStatus } from './purge-status.ts'
 
 const h = React.createElement

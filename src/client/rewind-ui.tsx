@@ -6,7 +6,7 @@
  */
 import * as React from 'react'
 import { useState, useEffect, useRef, Component } from 'react'
-import { useT } from './i18n'
+
 import { apiJson } from './api'
 
 /* 宿主对象（sessions / host / workspace / conversation / inputActions）没有类型包可依赖，
@@ -318,114 +318,6 @@ export class RewindSafe extends Component<any, { failed: boolean }> {
 		if (this.state.failed) return h(RewindFallback, this.props);
 		return h(RewindButton, this.props);
 	}
-}
-
-class ContinueSafe extends Component<any, { failed: boolean }> {
-	constructor(p: any) { super(p); this.state = { failed: false }; }
-	static getDerivedStateFromError() { return { failed: true }; }
-	componentDidCatch(error: any) { try { console.error("[dsh-purge] continue slot:", error); } catch { /* ignore */ } }
-	render() {
-		if (this.state.failed) {
-			return h("button", {
-				type: "button",
-				className: "dshp-continue",
-				title: rewindText(this.props.t, "continue.label", "继续"),
-				onMouseDown: (e) => e.preventDefault(),
-				onClick: async () => {
-					const sessionId = currentSessionId(rewindSessions);
-					if (!sessionId) return;
-					try {
-						const data = await apiJson<any>("/dsh-purge/continue", {
-							method: "POST",
-							headers: { "content-type": "application/json" },
-							body: JSON.stringify({ sessionId, force: true }),
-						});
-						if (!data || !data.ok) throw new Error((data && data.error) || "continue");
-					} catch (e: any) {
-						window.alert(rewindText(this.props.t, "continue.fail", "继续失败: {error}").replace("{error}", String((e && e.message) || e)));
-					}
-				},
-			}, rewindText(this.props.t, "continue.label", "继续"));
-		}
-		return h(ContinueButton, this.props);
-	}
-}
-
-function ContinueButton(props: any) {
-	const t = props.t;
-	const sessions = rewindSessions;
-	const sessionId = props.sessionId || currentSessionId(sessions);
-	const [busy, setBusy] = useState(false);
-	const [notice, setNotice] = useState("");
-	const [info, setInfo] = useState<any>(null);
-
-	useEffect(() => {
-		if (!sessionId) {
-			setInfo(null);
-			return;
-		}
-		let cancelled = false;
-		const tick = () => {
-			apiJson<any>("/dsh-purge/continue?sessionId=" + encodeURIComponent(sessionId))
-				.then((data) => { if (!cancelled && data && data.ok) setInfo(data); })
-				.catch(() => {});
-		};
-		tick();
-		const timer = window.setInterval(tick, 1200);
-		return () => {
-			cancelled = true;
-			window.clearInterval(timer);
-		};
-	}, [sessionId]);
-
-	const canContinue = Boolean(info && info.canContinue);
-	const left = info ? Math.max(0, (info.continueMax || 0) - (info.continueUsed || 0)) : 0;
-	const runContinue = async () => {
-		if (!sessionId || busy || !canContinue) return;
-		setBusy(true);
-		setNotice("");
-		try {
-			const data = await apiJson<any>("/dsh-purge/continue", {
-				method: "POST",
-				headers: { "content-type": "application/json" },
-				body: JSON.stringify({ sessionId }),
-			});
-			if (!data || !data.ok) throw new Error((data && data.error) || "continue");
-			setInfo((prev: any) => prev ? { ...prev, ...data, canContinue: false, continueUsed: data.used } : data);
-		} catch (e: any) {
-			setNotice(rewindText(t, "continue.fail", "继续失败: {error}").replace("{error}", String((e && e.message) || e)));
-		} finally {
-			setBusy(false);
-		}
-	};
-
-	const label = busy
-		? rewindText(t, "continue.busy", "继续中…")
-		: rewindText(t, "continue.label", "继续");
-	const title = notice
-		|| (canContinue
-			? rewindText(t, "continue.ready", "继续（还可 {left} 次）").replace("{left}", String(left))
-			: (info && info.reason && left <= 0
-				? rewindText(t, "continue.limit", "已达继续上限")
-				: rewindText(t, "continue.aria", "异常停止后继续")));
-	return h("button", {
-		type: "button",
-		className: "dshp-continue" + (canContinue ? " is-ready" : ""),
-		title,
-		"aria-label": rewindText(t, "continue.aria", "异常停止后继续"),
-		disabled: busy || !sessionId || !canContinue,
-		onMouseDown: (e) => e.preventDefault(),
-		onClick: (e) => {
-			e.preventDefault();
-			e.stopPropagation();
-			runContinue();
-		},
-	},
-		h("svg", { viewBox: "0 0 16 16", width: "14", height: "14", "aria-hidden": true },
-			h("path", { fill: "currentColor", d: "M4.2 2.8v10.4L13 8 4.2 2.8z" }),
-		),
-		label,
-	);
 }
 
 function rewindMenuNode(t: Translate, menuPos: any, menuRef: any, runRewind: any) {

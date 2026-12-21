@@ -3,7 +3,7 @@
  *
  * 从 legacy.cjs 抽出。
  */
-import { hostText, clientGuessSurface, NS } from './i18n'
+import { hostText, clientGuessSurface } from './i18n'
 
 function reopenAfterRestart(): void {
 	window.location.reload();

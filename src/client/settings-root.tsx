@@ -5,7 +5,7 @@
  */
 import * as React from 'react'
 import { useState, useEffect } from 'react'
-import { setTranslate, NS } from './i18n'
+import { setTranslate } from './i18n'
 import { PURGE_CSS } from './css.ts'
 import { SectionTabs } from './SectionTabs.tsx'
 import { readTheme, detectHostTheme } from './restart.ts'

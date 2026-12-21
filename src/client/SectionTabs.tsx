@@ -1,4 +1,4 @@
-import * as React from 'react'
+
 
 export interface SectionTabItem {
   /** 分页键，与 secTab 状态值一致 */

@@ -4,7 +4,7 @@
  * 从 legacy.cjs 抽出。
  */
 import * as React from 'react'
-import { useT, NS } from './i18n'
+import { useT } from './i18n'
 import { statusKind, statusLabel } from './ui.tsx'
 
 const h = React.createElement
