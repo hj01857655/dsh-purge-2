@@ -1652,9 +1652,14 @@ function applyHostHooks(ctx, cfg) {
 
   // 本次 apply 作用域内的 continue-retry 状态；旧 ctx dispose 会把这些闭包一并带走。
   const continuePluginCfg = cfg;
-  const savedContinueSettings = continueRetry.loadSettings(core.findDshHome());
   const continueRuntime = continueRetry.installContinueRetry(ctx, {
-    getConfig: () => continueRetry.mergeConfig(continuePluginCfg, savedContinueSettings),
+    // 每次都重新读盘：面板保存设置后要立刻生效，不能等插件重启。
+    // 文件只有几百字节，getConfig 也只在每轮结束/异常时调，读它不构成开销；
+    // loadSettings 内部已 try/catch，读失败按空配置处理。
+    getConfig: () => continueRetry.mergeConfig(
+      continuePluginCfg,
+      continueRetry.loadSettings(core.findDshHome()),
+    ),
   });
   try {
     ctx.effect(() => () => {
