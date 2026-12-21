@@ -371,7 +371,7 @@ export const zh = {
 			"continue.fail": "继续失败: {error}",
 		};
 
-		const en = {
+		export const en = {
 			nav: "Rules",
 			"dock.clean": "Clean",
 			"dock.drill": "Drill",
