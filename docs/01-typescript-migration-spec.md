@@ -172,12 +172,34 @@ bin/ market/ test/                 # 保持 JS
 - [x] 全量产物 `node --check` 通过；`lib/index.js` 与 `lib/redteam/store.js`、`lib/redteam/store-core.js` 可正常 import
 - [x] `src/redteam/store-core.js` 里被 `schema.ts` 引用的 `LEGACY_STAGE_MAP` / `SCOPE_SQL` 已补 export（原先 `schema.ts` 侧缺 import，运行时靠 try/catch 静默跳过回填）
 
+### 已达成（2026-12-21 晚，P4 与死代码清理之后）
+
+- [x] `npm run check:generated` 已创建并 green（重跑 build 后 `git status --porcelain -- lib/` 为空）
+- [x] `lib/` 52 个产物全部带 `@generated` banner，由 `build:host` 与 `build:client` 各自收尾时打，幂等
+- [x] 构建确定性：连续三次 `npm run build` 后 `lib/` 哈希一致
+- [x] `src/client` 下无 `.js`/`.cjs`：`legacy.cjs` 已删除，拆成 11 个 TS 模块
+- [x] client 侧开启 `noUnusedLocals` + `noUnusedParameters`，与宿主对齐（开时 26 项，已清零）
+- [x] 前后端端点契约双向对齐：前端 12 个调用全部有后端路由，后端无孤儿端点
+
 ### 未达成 / 待办
 
-- [ ] `npm run check:generated` —— 脚本尚未创建，属 P3 收口项
-- [ ] `src/` 下无 `.js`/`.cjs` 手写源码：仍剩 `src/asset-table.js`（`embed-default-prompt` 的生成物，非手写）与 `src/client/legacy.cjs`（P4 待拆）
-- [ ] 运行时等价真机手测：需重启 dsh 后验面板五个 tab、补丁应用/还原、规则集、技能页（我方未执行重启）
-- [ ] 改动文件清单与分提交记录：本次为单个工作树改动，未拆提交（由提交方按切片拆分）
+- [ ] `src/` 下仍有 `src/asset-table.js`：`embed-default-prompt.mjs` 的生成物，非手写，故意保留
+- [ ] 运行时等价真机手测：需重启 dsh 后验面板五个 tab、补丁应用/还原、规则集、技能页、自动继续设置（我方未执行重启）
+- [ ] `exactOptionalPropertyTypes` 未开，前置需 `strictNullChecks`（1501 个错误），已记录在下方 P3 段
+
+### 迁移过程中顺带修掉的功能缺陷（不是类型问题，是真实 bug）
+
+| # | 位置 | 症状 |
+| --- | --- | --- |
+| 1 | `src/skills.ts` `pathsOverlap` | 用 `fs.realpathSync` 但只 import 了 `{ promises as fsp }`，`ReferenceError` 被 try/catch 吞掉，realpath 保护从未生效 |
+| 2 | `src/redteam/schema.ts` | 引用 `store-core` 的 `LEGACY_STAGE_MAP`/`SCOPE_SQL` 却未 import，老库回填静默跳过 |
+| 3 | `src/client/rewind-ui.tsx` | `ContinueSafe`/`ContinueButton` 裸用未声明的 `translate`，兜底渲染必抛 ReferenceError |
+| 4 | `src/client/mounts.tsx` | `chain` 声明在 `tryFill` 内、外部使用，「父链」诊断日志一直是 ReferenceError |
+| 5 | `src/client/i18n.ts` | `en` 是模块私有常量，`require` 解构得到 undefined，英文界面从未注册 |
+| 6 | `src/index.ts` `getConfig` | 闭包捕获启动时的 `savedContinueSettings` 快照，面板改设置必须重启才生效 |
+| 7 | `src/client/purgify-section.tsx` | `ContinueRetrySection` 写好了却注释着 —— 后端从来没有 `/dsh-purge/continue/settings` 路由 |
+| 8 | 演练台链路 | `lib/redteam/client.js`（282KB）、`build-client.mjs`、`patch-client-dock.mjs` 互相引用但都不在任何 npm script 里；三个 mount 组件从未被 `apply` 注册 |
+
 
 ### 实施记录（本轮）
 
