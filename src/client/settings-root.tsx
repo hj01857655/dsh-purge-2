@@ -19,8 +19,20 @@ const h = React.createElement
 export function SettingsRoot(props: any) {
 	const t = typeof props.t === "function" ? props.t : ((key: any) => key);
 	const [theme, setTheme] = useState(readTheme);
-	// 面板分页：status/power/prompt/servers/rules/skills，覆盖全部六个区块
-	const [secTab, setSecTab] = useState("status");
+	const TAB_KEY = "dshp:settings-tab";
+	const readTab = (): string => {
+		try {
+			const saved = window.localStorage.getItem(TAB_KEY);
+			if (saved && ["status", "prompt", "servers", "rules", "skills"].includes(saved)) return saved;
+		} catch { /* ignore */ }
+		return "status";
+	};
+	// 面板分页：status/prompt/servers/rules/skills，覆盖全部区块；记住上次停留的 tab
+	const [secTab, setSecTabState] = useState(readTab);
+	const setSecTab = (key: string) => {
+		setSecTabState(key);
+		try { window.localStorage.setItem(TAB_KEY, key); } catch { /* ignore */ }
+	};
 	useEffect(() => {
 		let cancelled = false;
 		let timer = 0;
@@ -50,7 +62,7 @@ export function SettingsRoot(props: any) {
 			try { obs?.disconnect(); } catch { /* ignore */ }
 		};
 	}, []);
-	setTranslate(t);
+	useEffect(() => { setTranslate(t); }, [t]);
 	return h("div", { className: "dshp-root", "data-theme": theme },
 		h("style", null, PURGE_CSS),
 		h(SectionTabs, {

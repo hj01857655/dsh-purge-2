@@ -32,21 +32,21 @@ export function PurgeMainPanel() {
 		// 铺满：CSS 百分比链不可靠（宿主包装层不定高），JS 实测——向上找第一个有实际高度的祖先强设。
 		// 挂载时布局可能未就绪（祖先 clientHeight 全 0）→ 300ms 轮询重试，成功即停，5s 兜底。
 		const root = document.querySelector(".dshp-main-panel") as HTMLElement | null;
-		if (!root) { try { console.warn("[dsh-purge] main 插槽铺满失败：.dshp-main-panel 未找到——面板没挂载"); } catch { /* ignore */ } return; }
-		// chain 原本声明在 tryFill 内、却在外部使用（诊断日志一直 ReferenceError 被吞），此处提到外层
-		const chain: string[] = [];
+		if (!root) { try { console.warn("[dsh-purge] main 插槽铺满失败：.dshp-main-panel 未找到——面板没挂载"); } catch { /* ignore */ } return undefined; }
+		let ro: ResizeObserver | null = null;
+		let poll: ReturnType<typeof setInterval> | null = null;
+		let timeout: ReturnType<typeof setTimeout> | null = null;
 		const tryFill = () => {
+			if (!root) return true;
 			let el = root.parentElement;
 			let hops = 0;
 			while (el && hops < 8) {
-				chain.push((el.tagName || "?") + "." + (el.className && el.className.toString ? el.className.toString().split(/\s+/).slice(0, 3).join(".") : ""));
 				if (el.clientHeight > 0) {
 					const hel = el as HTMLElement;
 					root.style.height = hel.clientHeight + "px";
 					const set = () => { if (hel.clientHeight > 0) root.style.height = hel.clientHeight + "px"; };
-					const ro = new ResizeObserver(set);
+					ro = new ResizeObserver(set);
 					ro.observe(el);
-					try { console.warn("[dsh-purge] main 插槽铺满: 取高 " + el.clientHeight + "px"); } catch { /* ignore */ }
 					return true;
 				}
 				el = el.parentElement;
@@ -54,11 +54,15 @@ export function PurgeMainPanel() {
 			}
 			return false;
 		};
-		try { console.warn("[dsh-purge] main 插槽铺满失败：父链 " + chain.join(" > ") + "（全 0 高）"); } catch { /* ignore */ }
-		if (tryFill()) return undefined;
-		const iv = setInterval(() => { if (tryFill()) clearInterval(iv); }, 300);
-		const t = setTimeout(() => clearInterval(iv), 5000);
-		return () => { clearInterval(iv); clearTimeout(t); };
+		if (!tryFill()) {
+			poll = setInterval(() => { if (tryFill() && poll) { clearInterval(poll); poll = null; } }, 300);
+			timeout = setTimeout(() => { if (poll) { clearInterval(poll); poll = null; } }, 5000);
+		}
+		return () => {
+			if (poll) clearInterval(poll);
+			if (timeout) clearTimeout(timeout);
+			try { ro?.disconnect(); } catch { /* ignore */ }
+		};
 	}, []);
 	// PURGE_CSS 注入：PurgeDock 删除时遗留的缺口——弹窗遮罩/面板布局/tab 样式全靠它，必须迁到活组件上
 	useEffect(() => {

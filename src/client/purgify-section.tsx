@@ -653,7 +653,7 @@ export function PurgifySection({ tab: secTab = "status" }) {
 		(secTab === "status" ? h(React.Fragment, null,
 			h(PatchGroups, { state: s }),
 			h(HooksDenySection, { onSaved: loadAll }),
-		h("div", { className: "dshp-row", style: { marginTop: 14 } },
+		h("div", { className: "dshp-row dshp-sticky-actions" },
 			h(Btn, { kind: "primary", disabled: patchBusy || uninstallBusy || !overrideLoaded, onClick: () => doAction("apply", "action.apply") }, patchBusy ? t("btn.apply.busy") : t("btn.apply")),
 			h(Btn, { kind: "danger", disabled: patchBusy || uninstallBusy, onClick: () => doAction("revert", "action.revert") }, t("btn.revert")),
 			h(Btn, { kind: "solid-danger", disabled: patchBusy || uninstallBusy, onClick: () => setAskUninstall(true) }, uninstallBusy ? t("btn.uninstall.busy") : t("btn.uninstall")),
@@ -678,8 +678,8 @@ export function PurgifySection({ tab: secTab = "status" }) {
 		) : null,
 		// apply.hint 解释的是状态页的「应用/还原/卸载」按钮，其他 tab 不重复显示
 		(secTab === "status" ? h("p", { className: "dshp-hint", style: { margin: "8px 0 0", color: "var(--dshp-mute)", fontSize: 12 } }, t("apply.hint")) : null),
-		s && !s.ai_base ? h("p", { className: "dshp-hint", style: { margin: "8px 0 0", color: "var(--dshp-danger, #c44)", fontSize: 12 } }, hostText(t, "warn.noRoot", hostSurface)) : null,
-		s && s.ai_base && s.override_status === "missing" ? h("p", { className: "dshp-hint", style: { margin: "8px 0 0", color: "var(--dshp-mute)", fontSize: 12 } }, t("warn.noInject")) : null,
+		(secTab === "status" && s && !s.ai_base ? h("p", { className: "dshp-hint", style: { margin: "8px 0 0", color: "var(--dshp-danger, #c44)", fontSize: 12 } }, hostText(t, "warn.noRoot", hostSurface)) : null),
+		(secTab === "status" && s && s.ai_base && s.override_status === "missing" ? h("p", { className: "dshp-hint", style: { margin: "8px 0 0", color: "var(--dshp-mute)", fontSize: 12 } }, t("warn.noInject")) : null),
 		askRestart ? h(RestartAsk, {
 			t: t,
 			theme: detectHostTheme(),

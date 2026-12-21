@@ -66,6 +66,7 @@ export function SkillsSection() {
 			const [notice, setNotice] = useState<Notice>({ kind: "idle", text: "" });
 			const zipRef = useRef<HTMLInputElement | null>(null);
 			const folderRef = useRef<HTMLInputElement | null>(null);
+			const areaRef = useRef<HTMLTextAreaElement | null>(null);
 			// 技能多起来后靠搜索定位，避免一屏几十项滚动
 			const [q, setQ] = useState("");
 			// 角色筛选：空串表示全部
@@ -128,6 +129,7 @@ export function SkillsSection() {
 
 			const openSkill = useCallback((id: string) => {
 				setBusy(true);
+				setNotice({ kind: "idle", text: "" });
 				skillsApi<SkillsStatus>("read", { id: id })
 					.then((d) => {
 						if (d.ok) {
@@ -144,7 +146,16 @@ export function SkillsSection() {
 				setEditId(null);
 				setEditDesc("");
 				setContent("");
+				setNotice({ kind: "idle", text: "" });
 			};
+
+			useEffect(() => {
+				if (!editId) return undefined;
+				const onKey = (e: KeyboardEvent) => { if (e.key === "Escape" && !busy) clearEditor(); };
+				window.addEventListener("keydown", onKey);
+				const focus = window.setTimeout(() => { try { areaRef.current?.focus(); } catch { /* ignore */ } }, 0);
+				return () => { window.removeEventListener("keydown", onKey); window.clearTimeout(focus); };
+			}, [editId, busy]);
 
 			const readAsBase64 = (file: File): Promise<string> => new Promise<string>((resolve, reject) => {
 				const reader = new FileReader();
@@ -225,12 +236,15 @@ export function SkillsSection() {
 				: all;
 			const shown = roleFilter ? searched.filter((it) => groupOf(it) === roleFilter) : searched;
 
-			// 分桶：固定顺序，空组不渲染
+			// 分桶：固定顺序，空组不渲染；组内有效优先、再按 id 排序
 			const buckets = new Map<string, SkillEntry[]>();
 			for (const it of shown) {
 				const g = groupOf(it);
 				if (!buckets.has(g)) buckets.set(g, []);
 				buckets.get(g)!.push(it);
+			}
+			for (const bucket of buckets.values()) {
+				bucket.sort((a, b) => Number(b.valid !== false) - Number(a.valid !== false) || String(a.id).localeCompare(String(b.id)));
 			}
 			// chips 计数基于搜索结果，不受当前筛选影响
 			const chipCount = new Map<string, number>();
@@ -264,6 +278,11 @@ export function SkillsSection() {
 						h("div", { className: "dshp-rule-ops" },
 							h(Btn, {
 								tiny: true,
+								disabled: busy,
+								onClick: (e: React.MouseEvent) => { e.stopPropagation(); openSkill(item.id); },
+							}, t("skills.view")),
+							h(Btn, {
+								tiny: true,
 								kind: "danger",
 								disabled: busy,
 								onClick: (e: React.MouseEvent) => {
@@ -283,7 +302,10 @@ export function SkillsSection() {
 			} else if (all.length === 0) {
 				list = h("p", { className: "dshp-empty" }, t("skills.empty"));
 			} else if (shown.length === 0) {
-				list = h("p", { className: "dshp-empty" }, t("skills.noMatch"));
+				list = h("div", { style: { textAlign: "center", padding: "20px 0" } },
+					h("p", { className: "dshp-empty", style: { marginBottom: 8 } }, t("skills.noMatch")),
+					h(Btn, { tiny: true, onClick: () => { setQ(""); setRoleFilter(""); } }, t("skills.clearFilters")),
+				);
 			} else {
 				list = groups.map((g) => h(React.Fragment, { key: g },
 					h("div", { className: "dshp-group-h", "data-role": g },
@@ -308,6 +330,7 @@ export function SkillsSection() {
 						onChange: (e: React.ChangeEvent<HTMLInputElement>) => setQ(e.target.value),
 					}),
 					h("em", null, shown.length + " / " + all.length),
+					kw ? h(Btn, { tiny: true, onClick: () => setQ("") }, t("skills.clear")) : null,
 				),
 				// 角色筛选：点一次筛选，再点一次取消
 				h("div", { className: "dshp-chips" },
@@ -325,8 +348,7 @@ export function SkillsSection() {
 						}, t("skills.role." + g), h("span", null, chipCount.get(g)))),
 				),
 				h("p", { className: "dshp-hint", style: { margin: "0 0 10px", color: "var(--dshp-mute)", fontSize: 12 } }, hostText(t, "skills.hint", hostSurfaceOf())),
-				h("div", { className: "dshp-split" },
-					h("div", { className: "dshp-rulelist" },
+				h("div", { className: "dshp-rulelist" },
 						h("div", { className: "dshp-rulebody" }, list),
 						h("div", { className: "dshp-create" },
 							h("div", { className: "dshp-create-row" },
@@ -372,9 +394,17 @@ export function SkillsSection() {
 							),
 						),
 					),
-					h("div", { className: "dshp-editor" },
-						editId ? [
-							h("div", { key: "meta", className: "dshp-row" },
+					editId ? h("div", {
+						key: "skill-modal",
+						className: "dshp-modal-bg",
+						role: "dialog",
+						"aria-modal": "true",
+						"aria-label": editId,
+						onClick: (e: React.MouseEvent) => { if (e.target === e.currentTarget && !busy) clearEditor(); },
+					},
+						h("div", { className: "dshp-modal", style: { width: "min(760px, 100%)", maxHeight: "min(82vh, 760px)", display: "flex", flexDirection: "column", gap: 12 } },
+							h("h4", { style: { margin: 0, fontSize: 16, wordBreak: "break-all" } }, editId),
+							h("div", { className: "dshp-row", style: { margin: 0 } },
 								h("input", {
 									className: "dshp-field",
 									placeholder: t("ph.skill.desc"),
@@ -383,23 +413,38 @@ export function SkillsSection() {
 								}),
 							),
 							h("textarea", {
-								key: "body",
+								ref: areaRef,
 								className: "dshp-area",
+								style: { flex: 1, minHeight: 320, overflow: "auto" },
 								value: content,
 								onChange: (e: React.ChangeEvent<HTMLTextAreaElement>) => setContent(e.target.value),
 								spellCheck: false,
 								placeholder: "",
 							}),
-							h("div", { key: "save", className: "dshp-row" },
-								h(Btn, {
-									kind: "primary",
-									disabled: busy,
-									onClick: () => doPost("save", { id: editId, content, description: editDesc }),
-								}, t("btn.saveSkill")),
-								noticeNode(notice),
+							noticeNode(notice) ? h("div", { className: "dshp-row", style: { margin: 0 } }, noticeNode(notice)) : null,
+							h("div", { className: "dshp-modal-ops", style: { justifyContent: "space-between", alignItems: "center" } },
+								h("div", null,
+									h(Btn, {
+										tiny: true,
+										kind: "danger",
+										disabled: busy,
+										onClick: () => {
+											if (!window.confirm(t("confirm.delete.skill", { id: editId }))) return;
+											clearEditor();
+											doPost("delete", { id: editId });
+										},
+									}, t("delete")),
+								),
+								h("div", { style: { display: "flex", gap: 8 } },
+									h(Btn, { disabled: busy, onClick: () => clearEditor() }, t("btn.cancel")),
+									h(Btn, {
+										kind: "primary",
+										disabled: busy,
+										onClick: () => doPost("save", { id: editId, content, description: editDesc }),
+									}, t("btn.saveSkill")),
+								),
 							),
-						] : h("div", { className: "dshp-editor-empty" }, t("skills.pick")),
-					),
-				),
-			);
+						),
+					) : null,
+				);
 }

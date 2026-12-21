@@ -34,7 +34,10 @@ export function PatchGroups({ state }: any) {
 		if (tally.pending) notes.push(t("metric.pendingShort", { n: tally.pending }));
 		if (tally.unmatched) notes.push(t("metric.unmatchedShort", { n: tally.unmatched }));
 		if (tally.skipped) notes.push(t("metric.skipShort", { n: tally.skipped }));
-		const expanded = !!(open as any)[key];
+		const expanded = (open as any)[key] !== undefined
+			? !!(open as any)[key]
+			// 首次渲染：有未落地/未匹配补丁的分组默认展开，方便直接看到问题；全已应用则折叠
+			: rows.some((r: any) => r.st === "pending" || r.st === "unmatched" || r.st === "missing_file");
 		return h("div", { key: key, className: "dshp-group" },
 			h("button", {
 				type: "button",
@@ -48,11 +51,13 @@ export function PatchGroups({ state }: any) {
 			expanded ? h("table", { className: "dshp-table" },
 				h("thead", null, h("tr", null,
 					h("th", null, "#"),
+					h("th", null, t("table.type")),
 					h("th", null, t("table.patch")),
 					h("th", null, t("table.status")),
 				)),
 				h("tbody", null, rows.map((r: any) => h("tr", { key: r.id },
 					h("td", { className: "dshp-id" }, "#" + r.id),
+					h("td", null, h("span", { className: "dshp-layer is-" + key }, t("group." + key))),
 					h("td", null, t("patch." + r.id)),
 					h("td", null, h(Pill, { value: r.st })),
 				))),
