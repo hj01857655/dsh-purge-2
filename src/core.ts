@@ -4797,7 +4797,7 @@ const NEW_TOOL_PATCHES = [
           "\t\tconst templatePath = templates.find((fp) => existsSync(fp));\n" +
           "\t\tif (!templatePath) throw new Error(\"desktop update helper missing\");\n" +
           "\t\tconst exe = process.execPath;\n" +
-          "\t\tconst resources = (process as ElectronProcess).resourcesPath;\n" +
+          "\t\tconst resources = process.resourcesPath;\n" +
           "\t\tconst installDir = dirname(exe);\n" +
           "\t\tconst logPath = join(process.env.TEMP || \"\", \"dsh-purge-official-update.log\");\n" +
           "\t\tconst body = readFileSync(templatePath, \"utf8\")\n" +
@@ -6563,8 +6563,10 @@ const NEW_TOOL_PATCHES = [
     skipIfMarked: true,
     replacements: [
       {
+        // 0.3.0-rc.5 起压缩后的源码把早退写在 intended 之前；先剥掉这段屏蔽再插 marker，
+        // 否则只打 marker 等于没修，PTC 子调用的 diff 仍被丢。
         pattern:
-          "const intended=intendedDiff(block);",
+          "if(block.parentCallId!==void 0)return null;const intended=intendedDiff(block);",
         replace:
           "const intended=intendedDiff(block); /* [dsh-purge-89] allow PTC subcall diff */",
       },
@@ -8246,6 +8248,90 @@ export function shimFileStatus(fp) {
   if (!isFile(fp)) return "missing";
   if (!isTextShim(fp)) return "binary";
   return shimIsPatched(fp) ? "patched" : "original";
+}
+
+/**
+ * 扫描各 profile 的 node_modules，找出目标已不存在的符号链接。
+ *
+ * 为什么需要：plugin_manager 的 remove 只改配置（bundles 列表/依赖），不做删文件 ——
+ * 它整个模块只 import 了 existsSync/globSync/readFileSync/realpathSync/statSync，没有 unlink/rm。
+ * 所以 remove 掉一个 link: 插件后，node_modules 下的链接会留下；链接目标一旦消失就是死链，
+ * 启动时 import 失败只打一行 "entry did not activate" warning，很难归因到具体是哪次操作留下的。
+ *
+ * 只读扫描，不删任何东西。
+ */
+export function scanDanglingPluginLinks(dshHome = findDshHome()) {
+  const out = [];
+  const profilesRoot = path.join(dshHome, "profiles");
+  if (!isDir(profilesRoot)) return out;
+  let profileNames = [];
+  try { profileNames = fs.readdirSync(profilesRoot); } catch { return out; }
+  for (const profileName of profileNames) {
+    const nm = path.join(profilesRoot, profileName, "node_modules");
+    if (!isDir(nm)) continue;
+    const walk = (dir, depth) => {
+      let items = [];
+      try { items = fs.readdirSync(dir, { withFileTypes: true }); } catch { return; }
+      for (const item of items) {
+        const full = path.join(dir, item.name);
+        if (item.isSymbolicLink()) {
+          let raw = "";
+          try { raw = fs.readlinkSync(full); } catch { raw = ""; }
+          // 相对链接按链接所在目录解析，Windows 反斜杠原样保留给界面看
+          const resolved = raw ? path.resolve(dir, raw) : "";
+          if (!resolved || !fs.existsSync(resolved)) {
+            out.push({
+              profile: profileName,
+              name: item.name,
+              path: full,
+              target: resolved || raw,
+              reason: resolved ? "target_missing" : "unreadable",
+            });
+          }
+        } else if (item.isDirectory() && depth < 1 && item.name.startsWith("@")) {
+          // 只下钻一层 scope 目录（@scope/pkg），避免扫进整个依赖树
+          walk(full, depth + 1);
+        }
+      }
+    };
+    walk(nm, 0);
+  }
+  return out;
+}
+
+/**
+ * 删掉一条死链。四道校验全过才动手，任何一道不过就拒绝：
+ * 1. 路径必须落在某个 profile 的 node_modules 下（防误删别处）
+ * 2. 必须是符号链接（防把真目录删了）
+ * 3. 目标必须已经不存在（活链接不删）
+ * 4. unlinkSync 对符号链接只移除链接本身，不解引用、不碰目标
+ */
+export function removeDanglingLink(dshHome, targetPath) {
+  const raw = String(targetPath || "").trim();
+  if (!raw) return { ok: false, error: "empty path" };
+  const profilesRoot = path.resolve(dshHome, "profiles");
+  const full = path.resolve(raw);
+  const rel = path.relative(profilesRoot, full);
+  if (!rel || rel.startsWith("..") || path.isAbsolute(rel)) {
+    return { ok: false, error: "path is outside profiles" };
+  }
+  const parts = rel.split(/[\\/]+/);
+  // 形如 <profile>/node_modules/<pkg> 或 <profile>/node_modules/@scope/<pkg>
+  if (parts.length < 3 || parts.length > 4) return { ok: false, error: "unexpected depth" };
+  if (parts[1] !== "node_modules") return { ok: false, error: "path is not directly under a profile node_modules" };
+  let st;
+  try { st = fs.lstatSync(full); } catch { return { ok: false, error: "path does not exist" }; }
+  if (!st.isSymbolicLink()) return { ok: false, error: "not a symbolic link" };
+  let linkText = "";
+  try { linkText = fs.readlinkSync(full); } catch { return { ok: false, error: "cannot read link" }; }
+  const resolved = path.resolve(path.dirname(full), linkText);
+  if (fs.existsSync(resolved)) return { ok: false, error: "link target is alive, refusing" };
+  try {
+    fs.unlinkSync(full);
+    return { ok: true, removed: full, target: resolved };
+  } catch (e) {
+    return { ok: false, error: String(e) };
+  }
 }
 
 function scrubInBinBak(dir, name, cleaned) {

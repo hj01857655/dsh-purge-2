@@ -1933,6 +1933,12 @@ function installWebServer(ctx, _cfg) {
               patches_total: state.ai_base ? (state.display_total ?? state.patches_total ?? 0) : 0,
               patches_lost: reapply.patchesLostAfterHostReset(),
               patch_status: state.patch_status,
+              // plugin_manager 的 remove 只改配置、不删链接，所以这里顺手报死链，
+              // 免得用户只看到启动日志里的 "entry did not activate" 无从下手。
+              dangling_links: (() => {
+                try { return core.scanDanglingPluginLinks(core.findDshHome()); }
+                catch { return []; }
+              })(),
               patches: (state.display_patches || []).map((p) => ({
                 id: p.id,
                 ids: p.ids,
@@ -2021,6 +2027,26 @@ function installWebServer(ctx, _cfg) {
           response.end();
         },
       }, "dsh-purge: hooks-deny");
+      // 死链清理：plugin_manager 的 remove 不删链接，这里补一个受控出口。
+      // 四道校验在 core.removeDanglingLink 里，活链接一律拒绝。
+      registerPluginRoute({
+        kind: "exact",
+        path: "/dsh-purge/dangling-link",
+        handler: async (request, response) => {
+          if (request.method !== "POST") {
+            response.writeHead(405, { allow: "POST" });
+            response.end();
+            return;
+          }
+          try {
+            const body = await readJsonBody(request);
+            const result = core.removeDanglingLink(core.findDshHome(), body?.path);
+            sendJson(response, result.ok ? 200 : 400, result);
+          } catch (e) {
+            sendJson(response, 500, { ok: false, error: String(e) });
+          }
+        },
+      }, "dsh-purge: dangling link");
       // 自动继续/重试的行为开关。面板的 ContinueRetrySection 读写这一对。
       // 之前只有进程内 loadSettings，没有 HTTP 出口，面板那段 UI 因此被注释掉了。
       registerPluginRoute({

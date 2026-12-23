@@ -12,7 +12,7 @@ import { shimKind, noticeNode, Btn } from './ui.tsx'
 import { patchRowsOf, tallyPatches } from './rows.ts'
 import { listedCeiling, keepListedVersion, preferListed, versionChoiceLabel } from './version.ts'
 import { restartDsh, detectHostTheme } from './restart.ts'
-import { PatchGroups, HooksDenySection, ContinueRetrySection, RestartAsk } from './purgify-parts.tsx'
+import { PatchGroups, HooksDenySection, ContinueRetrySection, DanglingLinksSection, RestartAsk } from './purgify-parts.tsx'
 import { publishPurgeStatus } from './purge-status.ts'
 
 const h = React.createElement
@@ -652,6 +652,8 @@ export function PurgifySection({ tab: secTab = "status" }) {
 
 		(secTab === "status" ? h(React.Fragment, null,
 			h(PatchGroups, { state: s }),
+			// 死链只在真有时渲染（组件内部 return null），正常情况不占位
+			h(DanglingLinksSection, { state: s }),
 			h(HooksDenySection, { onSaved: loadAll }),
 		h("div", { className: "dshp-row dshp-sticky-actions" },
 			h(Btn, { kind: "primary", disabled: patchBusy || uninstallBusy || !overrideLoaded, onClick: () => doAction("apply", "action.apply") }, patchBusy ? t("btn.apply.busy") : t("btn.apply")),

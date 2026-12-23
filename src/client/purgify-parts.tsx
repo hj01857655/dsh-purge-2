@@ -8,7 +8,7 @@ import { useState, useEffect } from 'react'
 import { useT } from './i18n'
 import { apiJson } from './api'
 import { noticeNode, Btn } from './ui.tsx'
-import { Pill, patchRowsOf, LAYER_GROUP, GROUP_ORDER, tallyPatches } from './rows.ts'
+import { Pill, patchRowsOf, LAYER_GROUP, GROUP_ORDER, tallyPatches, patchCategory } from './rows.ts'
 
 declare const require: (id: string) => any
 
@@ -51,13 +51,13 @@ export function PatchGroups({ state }: any) {
 			expanded ? h("table", { className: "dshp-table" },
 				h("thead", null, h("tr", null,
 					h("th", null, "#"),
-					h("th", null, t("table.type")),
+					h("th", null, t("table.category")),
 					h("th", null, t("table.patch")),
 					h("th", null, t("table.status")),
 				)),
 				h("tbody", null, rows.map((r: any) => h("tr", { key: r.id },
 					h("td", { className: "dshp-id" }, "#" + r.id),
-					h("td", null, h("span", { className: "dshp-layer is-" + key }, t("group." + key))),
+					h("td", null, h("span", { className: "dshp-layer is-" + patchCategory(r) }, t("category." + patchCategory(r)))),
 					h("td", null, t("patch." + r.id)),
 					h("td", null, h(Pill, { value: r.st })),
 				))),
@@ -218,6 +218,54 @@ export function ContinueRetrySection() {
 					disabled: busy,
 					onChange: (e) => save({ continueText: (e.target as any).value }),
 				}),
+			),
+		),
+	);
+}
+
+/**
+ * 死链体检。
+ *
+ * plugin_manager 的 remove 只改配置、不删文件，所以移除 link: 插件后会留下死链；
+ * 宿主启动时 import 失败只打一行 "entry did not activate"，看不出是哪条。这里直接列出来，
+ * 并给一个受控的删除按钮（后端四道校验：在 profile/node_modules 下、是符号链接、目标已死、只解链接）。
+ */
+export function DanglingLinksSection({ state }: any) {
+	const t = useT();
+	const [busy, setBusy] = useState(false);
+	const [notice, setNotice] = useState({ kind: "idle", text: "" });
+	const list = Array.isArray(state && state.dangling_links) ? state.dangling_links : [];
+	if (list.length === 0) return null;
+	const removeOne = (item: any) => {
+		if (busy) return;
+		setBusy(true);
+		apiJson<any>("/dsh-purge/dangling-link", {
+			method: "POST",
+			headers: { "content-type": "application/json" },
+			body: JSON.stringify({ path: item.path }),
+		})
+			.then((d) => {
+				if (d && d.ok) setNotice({ kind: "ok", text: t("dangling.removed") });
+				else setNotice({ kind: "error", text: t("err.save", { error: String((d && d.error) || "") }) });
+			})
+			.catch((e) => setNotice({ kind: "error", text: t("err.save", { error: e.message }) }))
+			.finally(() => setBusy(false));
+	};
+	return h("div", { className: "dshp-group" },
+		h("div", { className: "dshp-sub" },
+			h("h4", null, t("dangling.title")),
+			noticeNode(notice),
+		),
+		h("p", { className: "dshp-hint", style: { margin: "0 0 8px", color: "var(--dshp-mute)", fontSize: 12 } }, t("dangling.hint")),
+		h("div", { className: "dshp-rulelist" },
+			list.map((item: any) =>
+				h("div", { key: item.path, className: "dshp-row", style: { justifyContent: "space-between" } },
+					h("div", { style: { minWidth: 0 } },
+						h("code", null, String(item.profile) + " / " + String(item.name)),
+						h("div", { style: { color: "var(--dshp-mute)", fontSize: 11, wordBreak: "break-all" } }, String(item.target || "")),
+					),
+					h(Btn, { tiny: true, kind: "danger", disabled: busy, onClick: () => removeOne(item) }, t("dangling.remove")),
+				),
 			),
 		),
 	);

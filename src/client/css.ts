@@ -50,6 +50,10 @@ export const PURGE_CSS = `
 .dshp-layer.is-tools{color:#2f7d59;border-color:#9ad1b8;background:#eef9f3}
 .dshp-layer.is-compat{color:#8a5a9e;border-color:#cbadd8;background:#f7effb}
 .dshp-layer.is-dsh20{color:#8a5a3c;border-color:#d8b79c;background:#fbf1e8}
+.dshp-layer.is-jailbreak{color:#b03a3a;border-color:#e2a5a5;background:#fdeeee}
+.dshp-layer.is-permission{color:#9a6a12;border-color:#e0c17a;background:#fdf6e3}
+.dshp-layer.is-ux{color:#2f6fa3;border-color:#9cc2df;background:#eef6fc}
+.dshp-layer.is-compat{color:#2f7d59;border-color:#9ad1b8;background:#eef9f3}
 body[data-ds-dark-theme] .dshp-layer.is-prompt{color:#e5cf8a;border-color:#5b4c25;background:#2f2a1d}
 body[data-ds-dark-theme] .dshp-layer.is-code{color:#9ac8ee;border-color:#2f4d66;background:#1c2833}
 body[data-ds-dark-theme] .dshp-layer.is-tools{color:#8fd6b5;border-color:#2f5a47;background:#1b2c25}

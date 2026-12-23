@@ -23,6 +23,18 @@ export const LAYER_GROUP = {
 };
 export const GROUP_ORDER = ["prompt", "code", "tools", "compat", "dsh20"];
 
+const CATEGORY_BY_ID = new Map<number, string>([
+	...[1, 2, 3, 4, 25, 26, 32, 43, 50, 53, 54, 55, 70, 71, 73, 74, 76, 80, 85, 86, 87, 88].map((id) => [id, "jailbreak"] as [number, string]),
+	...[5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 29, 30, 31, 33, 34, 35, 36, 48, 51, 59, 60, 61, 62, 63, 64, 65].map((id) => [id, "permission"] as [number, string]),
+	...[56, 57, 58, 69, 72, 75, 77, 89].map((id) => [id, "ux"] as [number, string]),
+	...[18, 19, 21, 22, 23, 24, 28, 37, 38, 39, 40, 42, 45, 46, 47, 49, 52, 66, 67, 68, 78, 82, 83, 84].map((id) => [id, "compat"] as [number, string]),
+]);
+
+/** 补丁的语义分类：破甲 / 权限 / 体验 / 兼容。 */
+export function patchCategory(row: { id: number }): string {
+	return CATEGORY_BY_ID.get(Number(row?.id)) || "compat";
+}
+
 export function patchRowsOf(state: any): any[] {
 	if (!state || !state.ai_base) return [];
 	const fromList = Array.isArray(state.patches) ? state.patches : null;

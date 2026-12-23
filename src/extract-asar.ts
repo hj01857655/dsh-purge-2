@@ -148,10 +148,13 @@ function route(method, pair) {
   };
 }
 
+// 注意：hostFs 被断言成 typeof nodeFs，TS 看不出缺方法；漏挂的成员在运行时是 undefined，
+// 调用会静默失败（若外层有 try/catch）。加新调用前先确认方法名在这张表里。
 const HOST_SYNC = [
   "existsSync", "statSync", "lstatSync", "readFileSync", "writeFileSync",
   "readdirSync", "mkdirSync", "realpathSync", "chmodSync", "unlinkSync",
   "rmSync", "renameSync", "appendFileSync", "openSync", "symlinkSync",
+  "readlinkSync",
 ];
 
 /** 按路径自动选择 node:fs 或真实磁盘。补丁、探测、状态都走这一个。
