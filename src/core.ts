@@ -1983,7 +1983,12 @@ export function mergeApplyReports(reports) {
 }
 
 export function allPatchHostsWritten(hosts) {
-  return Array.isArray(hosts) && hosts.length > 0 && hosts.every((h) => h.hostWritten === true);
+  // 只审「真能承载补丁」的宿主。asar 解包半成品（dsh-system-prompt 都读不到）不参与，
+  // 否则一处残缺目录会把整次应用判失败。全部宿主都不可用时仍判失败，避免假绿。
+  if (!Array.isArray(hosts) || hosts.length === 0) return false;
+  const usable = hosts.filter((h) => h.usable !== false);
+  if (usable.length === 0) return false;
+  return usable.every((h) => h.hostWritten === true);
 }
 
 // 校验解耦（2026-12-20）：仅当启用组里含 system-prompt 目标 patch（如 #40 COMPLETE_PROMPT_KEEP_INJECT，
@@ -2046,7 +2051,7 @@ async function applyPatchesToSealedDesktop(patches, options) {
     const summary = summarizeApplyReport(result.report, patches);
     if (!allPatchHostsWritten(result.hosts) || summary.failed.length || result.hookDenyRestoreFailed.length) {
       const failedIds = summary.failed.map((row) => `#${row.patch_id}`).join(", ");
-      const hosts = result.hosts.filter((host) => !host.hostWritten).map((host) => installedPath(host.aiBase));
+      const hosts = result.hosts.filter((host) => host.usable !== false && !host.hostWritten).map((host) => installedPath(host.aiBase));
       const details = [failedIds, ...hosts].filter(Boolean).join("；");
       failure = `清洗校验失败${details ? `（${details}）` : ""}，已取消重启`;
     } else {
@@ -2140,6 +2145,10 @@ async function applyPatchesToHosts(patches, options) {
       aiBase,
       report,
       summary: summarizeApplyReport(report),
+      // 宿主目录必须真的能承载补丁：dsh-system-prompt 读不到（目录整个不存在）时，
+      // 这条 aiBase 只是 asar 解包没铺全的半成品，不该参与「是否写进全部宿主」的判定。
+      // 否则一处解包残缺会把整次应用判成失败，连带取消重启。
+      usable: isAiBase(aiBase) && hostSystemPromptFile(aiBase) !== null,
       hostWritten: hostCleanMarkersPresent(aiBase),
       flash: desktopHost ? null : silenceCmdFlash(aiBase),
     });
@@ -2542,6 +2551,18 @@ export function scheduleSealedDesktopRestart(handoff) {
 }
 
 export { hostPromptKeepsInject };
+
+/** 宿主 dsh-system-prompt 的可读路径；读不到返回 null（目录不存在或不可读）。 */
+function hostSystemPromptFile(aiBase) {
+  if (!aiBase) return null;
+  const fp = path.join(aiBase, "dsh-system-prompt", "lib", "index.js");
+  try {
+    fs.readFileSync(fp, "utf8");
+    return fp;
+  } catch {
+    return null;
+  }
+}
 
 export function hostCleanMarkersPresent(aiBase) {
   if (!aiBase) return false;
