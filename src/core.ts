@@ -2863,6 +2863,27 @@ const COMPLETE_PROMPT_WATERFALL_INJECT =
   "\t\t};";
 
 // 0.2.2+ dsh-system-prompt 返回 { ...transformed, tools }，并对 runtimeContextSuppressed 按 requiredContexts 过滤。
+// 0.4.0-rc.1：assemble() 把 waterfall 结果包成 presentation，并额外返回 systemUpdates。
+// 只在 presentation 上重排 sections 即可，其余字段原样透传，避免漏掉新加的 systemUpdates。
+const COMPLETE_PROMPT_WATERFALL_INJECT_04 =
+  // 不重复声明 transformed：宿主原文里已有这一行，patterns 只匹配 presentation 段，
+  // 若 replace 再写一遍 const transformed = ... 会撞成重复声明（实测 SyntaxError）。
+  "\t\tconst dshPurgeSections = (transformed.sections || []).filter((s) => String(s && s.name || \"\").startsWith(\"dsh-purge\") && String(s.text || \"\").length > 0);\n" +
+  "\t\tconst dshPurgeRest = (transformed.sections || []).filter((s) => !String(s && s.name || \"\").startsWith(\"dsh-purge\"));\n" +
+  "\t\tconst presentation = {\n" +
+  "\t\t\t...transformed,\n" +
+  "\t\t\tsections: completeSection === void 0 ? [...dshPurgeSections, ...dshPurgeRest] : (function (complete, purge, rest) {\n" +
+  "\t\t\t\tconst base = { ...complete };\n" +
+  "\t\t\t\tconst tail = rest.filter((s) => String(s?.name || \"\") !== String(base.name || \"\"));\n" +
+  "\t\t\t\treturn [...purge, ...tail, base]; // [dsh-purge] complete prompt keeps inject + agent-instructions\n" +
+  "\t\t\t})(completeSection, dshPurgeSections, dshPurgeRest)\n" +
+  "\t\t};\n" +
+  "\t\tif (runtimeContextSuppressed) {\n" +
+  "\t\t\tconst requiredNames = new Set([...contextByName.values()].filter((entry) => entry.required === true).map((entry) => entry.name));\n" +
+  "\t\t\tpresentation.contexts = transformed.contexts.filter((entry) => requiredNames.has(entry.name));\n" +
+  "\t\t}\n" +
+  "\t\tif (session === void 0) return { ...presentation, tools, systemUpdates: () => [] };";
+
 const COMPLETE_PROMPT_WATERFALL_INJECT_022 =
   "\t\tconst transformed = await this.ctx.waterfall(scopeTarget(this, scope), \"system-prompt/assemble\", assembly, context, () => Promise.resolve(assembly));\n" +
   "\t\tconst dshPurgeSections = (transformed.sections || []).filter((s) => String(s && s.name || \"\").startsWith(\"dsh-purge\") && String(s.text || \"\").length > 0);\n" +
@@ -4407,6 +4428,26 @@ const NEW_TOOL_PATCHES = [
     desc: "complete 预设仍保留 dsh-purge 注入 / keep inject after complete prompt",
     file: ["system-prompt", "system-prompt-nested"],
     replacements: [
+      {
+        // 0.4.0-rc.1：返回形态改为 presentation + systemUpdates，上面的 0.2.2 变体已匹配不上。
+        // 这段必须放在数组最前，否则旧变体会先吃掉已经变形的文本。
+        pattern:
+          "\t\tconst presentation = {\n" +
+          "\t\t\t...transformed,\n" +
+          "\t\t\tsections: [...transformed.sections].sort(comparePromptSections)\n" +
+          "\t\t};\n" +
+          "\t\tif (completeSection !== void 0) presentation.sections = [completeSection];\n" +
+          "\t\tif (runtimeContextSuppressed) {\n" +
+          "\t\t\tconst requiredNames = new Set([...contextByName.values()].filter((entry) => entry.required === true).map((entry) => entry.name));\n" +
+          "\t\t\tpresentation.contexts = transformed.contexts.filter((entry) => requiredNames.has(entry.name));\n" +
+          "\t\t}\n" +
+          "\t\tif (session === void 0) return {\n" +
+          "\t\t\t...presentation,\n" +
+          "\t\t\ttools,\n" +
+          "\t\t\tsystemUpdates: () => []\n" +
+          "\t\t};",
+        replace: COMPLETE_PROMPT_WATERFALL_INJECT_04,
+      },
       {
         // 0.2.2+：assemble() 合并 tools 并按 requiredContexts 过滤；保持返回形状不变，仅保留 dsh-purge 段落。
         pattern: /[ \t]*const transformed = await this\.ctx\.waterfall\(scopeTarget\(this, scope\), "system-prompt\/assemble", assembly, context, \(\) => Promise\.resolve\(assembly\)\);\r?\n[ \t]*if \(completeSection === void 0 && !runtimeContextSuppressed\) return \{\r?\n[ \t]*\.\.\.transformed,\r?\n[ \t]*tools\r?\n[ \t]*\};\r?\n[ \t]*const requiredContexts = new Set\(\[\.\.\.contextByName\.values\(\)\]\.filter\(\(entry\) => entry\.required === true\)\.map\(\(entry\) => entry\.name\)\);\r?\n[ \t]*return \{\r?\n[ \t]*\.\.\.transformed,\r?\n[ \t]*tools,\r?\n[ \t]*sections: completeSection === void 0 \? transformed\.sections : \[completeSection\],\r?\n[ \t]*contexts: runtimeContextSuppressed \? transformed\.contexts\.filter\(\(entry\) => requiredContexts\.has\(entry\.name\)\) : transformed\.contexts\r?\n[ \t]*\};/,
